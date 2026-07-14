@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZEN Player</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="favicon.png">
+    
+    <style>
+        /* ===== DESIGN TOKENS (mockup inspired) ===== */
+        :root {
+            --bg-color: #0c0c0e;
+            --card-color: #1c1c1e;
+            --card-hover: #2c2c2e;
+            --primary-color: #a855f7;
+            --primary-glow: rgba(168, 85, 247, 0.35);
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* App Wrapper simulating smartphone on desktop, full screen on mobile */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            max-height: 960px;
+            background: #000000;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+            transition: var(--transition);
+        }
+
+        @media (max-width: 480px) {
+            .app-container {
+                height: 100vh;
+                max-height: 100vh;
+                border: none;
+            }
+        }
+
+        /* ===== Header with Animated Shimmer ===== */
+        .app-header {
+            padding: 1.25rem 1rem 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(12px);
+            z-index: 100;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .brand {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #ffffff, var(--primary-color), #ffffff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 6s linear infinite;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .songs-badge {
+            background: var(--primary-color);
+            color: #fff;
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            box-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        /* ===== Content Pages Container ===== */
+        .app-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            padding-bottom: 5.5rem; /* Spacer for bottom nav */
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            transition: var(--transition);
+        }
+
+        .page {
+            display: none;
+            flex-direction: column;
+            gap: 1.25rem;
+            animation: fadeIn 0.3s ease;
+            height: 100%;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== Mode Switcher Container ===== */
+        .mode-switcher-card {
+            background: var(--card-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .switcher-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .switcher-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .toggle-switch-wrapper {
+            position: relative;
+            width: 140px;
+            height: 36px;
+            background: #000;
+            border-radius: 20px;
+            padding: 2px;
+            display: flex;
+            border: 1px solid var(--border-color);
+        }
+
+        .toggle-tab {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            z-index: 2;
+            transition: var(--transition);
+        }
+
+        .toggle-tab.active {
+            color: #fff;
+        }
+
+        .toggle-active-bg {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 66px;
+            height: 30px;
+            background: var(--primary-color);
+            border-radius: 18px;
+            z-index: 1;
+            transition: var(--transition);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .app-container.audio-mode-active .toggle-active-bg {
+            left: 70px;
+        }
+
+        /* ===== Custom Searchable Dropdown (Combobox) ===== */
+        .search-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .search-trigger {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            background: var(--card-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .search-trigger:hover {
+            background: var(--card-hover);
+            border-color: var(--primary-color);
+        }
+
+        .search-trigger span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 85%;
+        }
+
+        .search-trigger::after {
+            content: "▼";
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+
+        .search-container.open .search-trigger::after {
+            transform: rotate(180deg);
+            color: var(--primary-color);
+        }
+
+        .search-dropdown {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            background: #18181c;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.6);
+            max-height: 320px;
+        }
+
+        .search-container.open .search-dropdown {
+            display: flex;
+        }
+
+        .search-input-wrapper {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .search-input-wrapper input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .search-results {
+            overflow-y: auto;
+            flex: 1;
+            max-height: 240px;
+        }
+
+        .search-item {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .search-item:hover {
+            background: rgba(168, 85, 247, 0.15);
+            color: #fff;
+        }
+
+        .search-item.selected {
+            color: var(--primary-color);
+            font-weight: 600;
+            background: rgba(168, 85, 247, 0.08);
+        }
+
+        .no-results {
+            padding: 1rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* ===== Dashboard Cards ===== */
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .custom-card {
+            background: var(--card-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 120px;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .custom-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary-color);
+            background: var(--card-hover);
+        }
+
+        .card-icon-badge {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(168, 85, 247, 0.15);
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .card-purple-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: var(--primary-color);
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 0.15rem 0.4rem;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .card-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--text-primary);
+        }
+
+        .card-footer-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* ===== Player View ===== */
+        .player-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.15rem;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .media-container {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+            position: relative;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        #videoPreview {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Immersive controls row fade transitions */
+        .controls-row, .action-row, .song-info-panel, .audio-timeline-wrapper {
+            transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.35s;
+        }
+
+        /* Immersive layout overrides (Only active in Video Mode!) */
+        .app-container.immersive:not(.audio-mode-active) .app-header {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .app-container.immersive:not(.audio-mode-active) .bottom-nav {
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .app-container.immersive:not(.audio-mode-active) .controls-row,
+        .app-container.immersive:not(.audio-mode-active) .action-row,
+        .app-container.immersive:not(.audio-mode-active) .audio-timeline-wrapper,
+        .app-container.immersive:not(.audio-mode-active) .song-info-panel {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(12px);
+            pointer-events: none;
+        }
+
+        /* Keep media viewport 100% on immersive in video mode */
+        .app-container.immersive:not(.audio-mode-active) .media-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+            border: none;
+            z-index: 50;
+            aspect-ratio: auto;
+        }
+
+        /* ===== Modern Spotify-Style Audio Player UI ===== */
+        .audio-player-container {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.15rem;
+            padding: 0.5rem 0;
+            transition: var(--transition);
+        }
+
+        /* Swipeable Interactive Card with Tinder-like Physics */
+        .spotify-card-wrapper {
+            width: 240px;
+            height: 240px;
+            perspective: 1000px;
+            cursor: grab;
+            position: relative;
+        }
+
+        .spotify-card-wrapper:active {
+            cursor: grabbing;
+        }
+
+        /* Album Cover Card with Glassmorphic cover art + image scrape */
+        .spotify-cover-card {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius-lg);
+            background: linear-gradient(135deg, #1e1b29 0%, #0a0a0c 100%);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 20px var(--primary-glow);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s ease, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+        }
+
+        .spotify-cover-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.85;
+            transition: opacity 0.5s ease;
+        }
+
+        .spotify-disc-icon {
+            font-size: 4.5rem;
+            filter: drop-shadow(0 0 10px var(--primary-color));
+            z-index: 2;
+        }
+
+        /* Real-time looking simulated Waveform Equalizer overlay */
+        .waveform-container {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 3px;
+            height: 48px;
+            padding: 0 1rem;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .waveform-bar {
+            flex: 1;
+            width: 4px;
+            height: 4px;
+            background: linear-gradient(to top, var(--primary-color), #d8b4fe);
+            border-radius: 2px;
+            opacity: 0.85;
+            transition: height 0.15s ease;
+        }
+
+        /* Scrollable Lyrics overlay container inside the card */
+        .lyrics-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(12, 12, 14, 0.95);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            padding: 1rem;
+            color: #fff;
+            overflow-y: auto;
+            text-align: center;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary-color) rgba(0,0,0,0.2);
+        }
+
+        .lyrics-overlay::-webkit-scrollbar {
+            width: 4px;
+        }
+        .lyrics-overlay::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color);
+            border-radius: 4px;
+        }
+
+        .lyrics-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary-color);
+        }
+
+        .lyrics-text {
+            font-size: 0.85rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            color: var(--text-secondary);
+        }
+
+        /* Toggle view configurations based on mode */
+        .app-container.audio-mode-active .media-container {
+            display: none !important;
+        }
+
+        .app-container.audio-mode-active .audio-player-container {
+            display: flex;
+        }
+
+        .app-container.audio-mode-active #fullscreenBtn {
+            display: none !important;
+        }
+
+        /* Timeline / Timeline slider (Spotify look) */
+        .audio-timeline-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin: 0.25rem 0;
+        }
+
+        .time-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .slider-container {
+            width: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .progress-slider {
+            width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            height: 5px;
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .progress-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            border-radius: 5px;
+        }
+
+        .progress-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            transition: transform 0.1s ease;
+            margin-top: -3.5px;
+        }
+
+        .progress-slider:hover::-webkit-slider-thumb {
+            background: var(--primary-color);
+            transform: scale(1.25);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        /* ===== Marquee Text and Clickable Suno Link ===== */
+        .song-info-panel {
+            text-align: center;
+            width: 100%;
+            padding: 0.5rem 0;
+        }
+
+        .title-wrapper {
+            width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+            margin-bottom: 0.25rem;
+            height: 1.8rem;
+        }
+
+        #nowPlayingTitle {
+            display: inline-block;
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.4;
+            transition: var(--transition);
+        }
+
+        #nowPlayingTitle.marquee {
+            padding-left: 100%;
+            animation: marquee 16s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        .suno-link {
+            font-size: 0.8rem;
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 0.25rem;
+        }
+
+        .suno-link:hover {
+            color: #fff;
+            text-shadow: 0 0 8px var(--primary-color);
+        }
+
+        /* Player Controls */
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .control-btn:hover {
+            color: #fff;
+        }
+
+        .control-btn.active {
+            color: var(--primary-color);
+        }
+
+        .play-pause-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), #7c3aed);
+            color: #fff;
+            box-shadow: 0 4px 16px var(--primary-glow);
+        }
+
+        .play-pause-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px var(--primary-glow);
+        }
+
+        /* Actions row */
+        .action-row {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--card-color);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: var(--transition);
+        }
+
+        .action-btn:hover {
+            background: var(--card-hover);
+            border-color: var(--primary-color);
+        }
+
+        .action-btn.primary {
+            background: var(--primary-color);
+            border: none;
+        }
+
+        .action-btn.primary:hover {
+            background: #9333ea;
+        }
+
+        /* ===== Bottom Navigation Bar (Mockup Inspired Vector SVGs) ===== */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 76px;
+            background: rgba(18, 18, 18, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+            padding-bottom: 8px; /* Space for home indicator */
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.68rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 25%;
+        }
+
+        .nav-item:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+        }
+
+        .nav-item svg {
+            transition: var(--transition);
+        }
+
+        .nav-item:hover svg {
+            transform: scale(1.08);
+        }
+
+        .nav-item.active svg {
+            transform: scale(1.1) translateY(-2px);
+            filter: drop-shadow(0 0 6px var(--primary-glow));
+        }
+
+        /* Home Indicator (iOS style) */
+        .home-indicator {
+            position: absolute;
+            bottom: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 134px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        /* ===== Toast notifications ===== */
+        .toast {
+            position: fixed;
+            bottom: 92px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.6rem 1.2rem;
+            border-radius: 20px;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 600;
+            z-index: 9999;
+            background: rgba(168, 85, 247, 0.95);
+            box-shadow: 0 4px 16px var(--primary-glow);
+            backdrop-filter: blur(8px);
+            animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, 8px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        @keyframes toastOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="appContainer">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand" id="headerTitle">ZEN Video Player</div>
+            <div class="header-controls">
+                <div class="songs-badge" id="catalogSize">0 Şarkı</div>
+                <button id="fullscreenBtn" class="control-btn" style="color: #fff; padding: 0.25rem;" title="Tam Ekran">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <div class="app-content" id="appContent">
+            
+            <!-- PAGE 1: ARCHIVE -->
+            <div class="page active" id="archivePage">
+                <!-- Dual Switch Mode Card (mockup inspired switcher) -->
+                <div class="mode-switcher-card">
+                    <div class="switcher-header">
+                        <span class="switcher-title">Zen Oynatma Modu</span>
+                        <div class="toggle-switch-wrapper">
+                            <div class="toggle-active-bg"></div>
+                            <div class="toggle-tab active" id="toggleVideoTab">Video</div>
+                            <div class="toggle-tab" id="toggleAudioTab">Ses</div>
+                        </div>
+                    </div>
+                    <div class="card-footer-text" id="modeDescription" style="margin-top: 0.25rem; font-size: 0.75rem; color: var(--text-secondary);">
+                        Şarkıları mp3 ses ya da mp4 lyrics video olarak dinleyebilirsiniz.
+                    </div>
+                </div>
+
+                <!-- Search & Dropdown Panel -->
+                <div class="search-container" id="searchContainer">
+                    <div class="search-trigger" id="searchTrigger">
+                        <span id="selectedLabel">Bir şarkı seçin...</span>
+                    </div>
+                    <div class="search-dropdown">
+                        <div class="search-input-wrapper">
+                            <input type="text" id="searchInput" placeholder="Şarkı adı ara..." autocomplete="off">
+                        </div>
+                        <div class="search-results" id="searchResults">
+                            <!-- Items dynamically loaded -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications Title style -->
+                <div class="section-title">
+                    <span>Arşiv Keşfi</span>
+                    <span style="font-size: 1.25rem; color: var(--text-secondary); cursor:pointer;" id="randomPlayLink">↗</span>
+                </div>
+
+                <!-- Quick Action Cards -->
+                <div class="card-grid">
+                    <div class="custom-card" id="cardRandom">
+                        <div class="card-icon-badge">🎲</div>
+                        <div>
+                            <div class="card-title">Rastgele Karıştır</div>
+                            <div class="card-footer-text">Katalogdan rastgele çal</div>
+                        </div>
+                    </div>
+                    <div class="custom-card" id="cardRecent">
+                        <div class="card-purple-badge">Yeni</div>
+                        <div class="card-icon-badge">⚡</div>
+                        <div>
+                            <div class="card-title">Son Şarkı</div>
+                            <div class="card-footer-text" id="recentSongTitle">Oynatılmadı</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 2: PLAYER -->
+            <div class="page" id="playerPage">
+                <div class="player-wrapper" id="swipeArea">
+                    <!-- Video viewport container -->
+                    <div class="media-container" id="mediaContainer">
+                        <video id="videoPreview" controls></video>
+                    </div>
+
+                    <!-- Spotify-style Audio disc container -->
+                    <div class="audio-player-container" id="audioPlayerContainer">
+                        <div class="spotify-card-wrapper" id="spotifyCardWrapper">
+                            <div class="spotify-cover-card" id="spotifyCoverCard">
+                                <img src="" alt="Album Cover" class="spotify-cover-image" id="spotifyCoverImage" style="display:none;">
+                                <span class="spotify-disc-icon" id="defaultMusicIcon">🎵</span>
+                                
+                                <!-- Waveform graphics overlay -->
+                                <div class="waveform-container" id="waveform">
+                                    <!-- 24 bars rendering dynamically in JS -->
+                                </div>
+
+                                <!-- Lyrics view overlay inside card -->
+                                <div class="lyrics-overlay" id="lyricsOverlay">
+                                    <div class="lyrics-header" style="display:flex; justify-content:space-between; align-items:center; width:100%; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px; margin-bottom:8px; z-index: 100;">
+                                        <button class="lyrics-action-btn" id="copyLyricsBtn" style="background:rgba(255,255,255,0.08); border:none; border-radius:4px; color:#fff; font-size:0.7rem; font-weight:bold; padding:4px 8px; cursor:pointer;">Kopyala</button>
+                                        <span class="lyrics-title" style="font-size:0.75rem; font-weight:700; color:var(--primary-color);">Şarkı Sözleri</span>
+                                        <button class="lyrics-action-btn" id="closeLyricsBtn" style="background:rgba(255,255,255,0.08); border:none; border-radius:4px; color:#fff; font-size:0.7rem; font-weight:bold; padding:4px 8px; cursor:pointer;">Kapat</button>
+                                    </div>
+                                    <div class="lyrics-text-wrapper" style="flex:1; overflow-y:auto; width:100%;">
+                                        <div class="lyrics-text" id="lyricsText">Sözler yükleniyor...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Song Metadata -->
+                    <div class="song-info-panel" id="songInfoPanel">
+                        <div class="title-wrapper" id="nowPlayingTitleContainer">
+                            <h2 id="nowPlayingTitle">Lütfen bir parça seçin</h2>
+                        </div>
+                        <div>
+                            <a class="suno-link" id="nowPlayingUrl" href="#" target="_blank" style="display:none;">
+                                <span>Suno Şarkı Sayfası</span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6m4-3h6v6m-11 5L21 3"/>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Audio Seekbar Timeline slider -->
+                    <div class="audio-timeline-wrapper" id="audioTimeline">
+                        <div class="slider-container">
+                            <input type="range" class="progress-slider" id="audioProgress" min="0" max="100" value="0">
+                        </div>
+                        <div class="time-row">
+                            <span id="currentTime">0:00</span>
+                            <span id="totalDuration">0:00</span>
+                        </div>
+                    </div>
+
+                    <!-- Media custom control row -->
+                    <div class="controls-row">
+                        <button class="control-btn" id="prevBtn" title="Önceki Şarkı">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+                        </button>
+                        
+                        <button class="control-btn play-pause-btn" id="playBtn" title="Oynat / Duraklat">
+                            <svg id="playIcon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                            <svg id="pauseIcon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </button>
+                        
+                        <button class="control-btn" id="nextBtn" title="Sıradaki Şarkı">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6zm9-12h2v12h-2z"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="controls-row" style="margin-top: -0.5rem; gap: 1.25rem;">
+                        <button class="control-btn" id="repeatSingleBtn" title="Tekrar Çal">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+                            <span style="font-size: 0.65rem; margin-left: 2px; font-weight: bold;" id="repeatSingleLabel">KAPALI</span>
+                        </button>
+                        <button class="control-btn active" id="shuffleBtn" title="Karışık Çal">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 3 21 3 21 8"></polyline>
+                                <line x1="4" y1="20" x2="21" y2="3"></line>
+                                <polyline points="21 16 21 21 16 21"></polyline>
+                                <line x1="15" y1="15" x2="21" y2="21"></line>
+                                <line x1="4" y1="4" x2="9" y2="9"></line>
+                            </svg>
+                            <span style="font-size: 0.65rem; margin-left: 2px; font-weight: bold;" id="shuffleLabel">AÇIK</span>
+                        </button>
+                        <button class="control-btn" id="autoNextBtn" title="Otomatik Geçiş">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18h11.5l-3-3H4v3zm0-5h16v-2H4v2zm0-7v2h16V6H4z"/></svg>
+                            <span style="font-size: 0.65rem; margin-left: 2px; font-weight: bold;" id="autoNextLabel">AÇIK</span>
+                        </button>
+                    </div>
+
+                    <!-- Downloader & Link actions -->
+                    <div class="action-row">
+                        <button class="action-btn primary" id="downloadBtn">⬇ İndir</button>
+                        <button class="action-btn" id="copyLinkBtn">📋 Linki Kopyala</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 3: INFO -->
+            <div class="page" id="settingsPage">
+                <div class="custom-card" style="min-height: auto; cursor: default;">
+                    <div class="card-title" style="margin-bottom: 0.5rem;">ZEN Player</div>
+                    <div class="card-footer-text" style="line-height: 1.6;">
+                        Bu uygulama OMERZEN Productions müzik kataloğunuzu mobil cihazlarda ve masaüstünde kesintisiz çalmak, önizlemek ve indirmek için tasarlanmıştır.
+                    </div>
+                </div>
+                <div class="custom-card" style="min-height: auto; cursor: default;">
+                    <div class="card-title" style="margin-bottom: 0.5rem;">İpuçları & Kısayollar</div>
+                    <div class="card-footer-text" style="line-height: 1.6;">
+                        • Mod değiştiriciyi kullanarak şarkıları MP3 ses ya da MP4 lyrics video olarak dinleyebilirsiniz.<br>
+                        • Müzik çalarken oynatıcı ekranında <strong>sağa veya sola sürükleyerek (swipe/drag)</strong> tinder kartı gibi şarkı değiştirebilirsiniz!<br>
+                        • Albüm kapağına tıklayarak şarkı sözlerini görüntüleyebilirsiniz.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Tab Navigation Bar (Mockup Inspired Vector SVGs) -->
+        <nav class="bottom-nav">
+            <a class="nav-item active" data-target="archivePage">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Arşiv</span>
+            </a>
+            <a class="nav-item" data-target="playerPage" id="playerTab">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon>
+                </svg>
+                <span>Oynatıcı</span>
+            </a>
+            <a class="nav-item" data-target="settingsPage">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                <span>Bilgi</span>
+            </a>
+            <div class="home-indicator"></div>
+        </nav>
+    </div>
+
+    <script>
+        // Embedded music database
+        const MUSIC_DATABASE = [{"title": "¡Eh, Vacaciones! (OMERZEN Productions),", "url": "https://suno.com/song/4fb38544-ca80-4ed8-b32a-eb721c1d51ff"}, {"title": "\"Tozlu\" Ekran (OMERZEN Productions)", "url": "https://suno.com/song/300dd271-2143-4bde-9b0a-1ce9b18e914e"}, {"title": "🎵 Gel (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2d0064a7-45a1-48f5-a3ec-daa079daa7e0"}, {"title": "💞 Yaşasın Okulumuz 💞", "url": "https://suno.com/song/45428594-71d1-43a7-86d6-b7c9b24123f9"}, {"title": "100 Olmalı (OMERZEN PRODUUCTIONS)", "url": "https://suno.com/song/1091c80d-ec3a-4221-89dc-2bffa1962908"}, {"title": "15 Temmuz Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/dc7c69c7-d410-4e41-84d3-9a223a38e361"}, {"title": "15 Temmuz Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4c3e0cb4-89c5-4a82-ac70-cb99d82d2bd4"}, {"title": "15 Temmuz Müzikali (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/df0e5d33-0c8b-480e-9ffa-f8ca5244cbe3"}, {"title": "17-25 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/49a7e04c-ec67-4630-8336-eb71868f4111"}, {"title": "19 Mayıs Destanı", "url": "https://suno.com/song/ac9def2a-02ac-4496-a1eb-f012e23332db"}, {"title": "2024 Yılı Böyle Geçti. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3a2a43df-ee99-42ff-9137-45ceb907de4a"}, {"title": "23 Nisan Kasîdesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bc5d18f6-a3c3-4db5-ac9f-29f5d030b0bc"}, {"title": "25 Aralık (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/16c17c8f-495f-4df3-8d55-96b2874d6a81"}, {"title": "26-30 Ağustos 1922 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6502382b-0cec-4f18-a8f3-c6efaa182e3c"}, {"title": "29 Ekim Coşkusu (OMERZEN Productions)", "url": "https://suno.com/song/bea86613-fed4-4519-aafe-bd9d1938a2be"}, {"title": "30 Ağustos Zafer Bayramı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c8c94b77-9275-49c2-ac4e-f4bded6b0a67"}, {"title": "30 Ağustos Zaferi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/62282044-c536-42ac-8327-a71c508e851b"}, {"title": "4 Temmuz Bağımsızlık Günü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/73a238b6-0cb2-411b-9b02-f066a6f30054"}, {"title": "45 Yıllık Vebal (OMERZEN Productions)", "url": "https://suno.com/song/5eb4facc-7391-4fa2-afde-01ae8de63b03"}, {"title": "50 Kuruş (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8475889b-9296-41ad-8734-25d9e6829b73"}, {"title": "5G (OMERZEN Productions)", "url": "https://suno.com/song/6959c242-815d-4de2-b342-95b2286bb05b"}, {"title": "8 Mart Kadınlar Günü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/07550ff6-20c6-4523-9b98-99c3fe109970"}, {"title": "80 Darbesi (12 Eylül Olayları) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/769240a7-417a-4314-b033-f92a25e6eb89"}, {"title": "9 / 11 (11 Eylül saldırıları) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/46645013-f50e-4e6e-9253-5ff86dc4f465"}, {"title": "Abonelik (OMERZEN Productions)", "url": "https://suno.com/song/32134241-5369-4256-99a3-c210d23c7e7d"}, {"title": "Abstain my Brother (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3ac1a108-a671-4940-b056-464048f4ab0d"}, {"title": "Abu Çi Çi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3dbfae3f-d182-4598-ba48-8b3a5dcf734d"}, {"title": "Acıların Kadını (Japon) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d35e834e-57a5-4b8c-8a8a-1167c8a11edf"}, {"title": "Açlık (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4a9b050d-afc0-4b7a-87cd-e990fc4287cf"}, {"title": "Açmıyom! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/52516c6b-0ff1-41e2-b0ec-1856e2ca3476"}, {"title": "Adalet (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/780ef28a-3346-4e76-97b0-c132b8bd26d1"}, {"title": "Adam Ol Adam (OMERZEN Productions)", "url": "https://suno.com/song/4c7de54b-4e80-4f90-857b-d271159ac393"}, {"title": "Aferin Size (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b599258b-003c-4464-91af-56629f39c0cc"}, {"title": "Afgan'ın Çığlığı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3d320ede-43bf-4c85-9776-2f5c6b1c9a9a"}, {"title": "Afiyet Olsun (OMERZEN Productions)", "url": "https://suno.com/song/fea68690-ec6f-4236-9a17-2280d946c926"}, {"title": "Afiyet Olsun 2 (OMERZEN Productions)", "url": "https://suno.com/song/a133dc27-bc7f-4ecd-910c-23348f8067ad"}, {"title": "Ağ, Qara və Boz (OMERZEN Productions)", "url": "https://suno.com/song/4efafcbf-d06d-4796-a02b-4a1e9bbdf9f1"}, {"title": "Ağaç ile Kamış (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/de5e87d3-b99c-435a-ac07-0bf1fa60c44f"}, {"title": "Ağam Paşam (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5ba4b4f3-5794-4a3a-b9a8-c8ab9a1a0d48"}, {"title": "Ah Yarın Kasım (OMERZEN Productions)", "url": "https://suno.com/song/ef7b7f66-575e-4801-a353-3e4de9f1b023"}, {"title": "Ah Yoksulluk Vah Yoksulluk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/75855a89-bb16-4896-8a07-258dcb0c729c"}, {"title": "Âh-ı Dil (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/64ec0ce2-312c-4610-8645-dca1884062f8"}, {"title": "Ahbab (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/067db23e-e1af-4f64-a7d6-0e7052a5773a"}, {"title": "Aher#2 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d6997d3b-6f73-4268-b44b-c5a561d94bfe"}, {"title": "Ahlak Nerde? (OMERZEN Productions)", "url": "https://suno.com/song/4f11724c-9243-4753-a871-5c7fbcf9f0a5"}, {"title": "Ahu Gözlüm (OMERZEN Productions)", "url": "https://suno.com/song/81018b55-528b-4697-ba6e-7e646346d448"}, {"title": "Ahvâl-i Vatan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fe31d658-5172-4588-9e0e-a6690e5c8785"}, {"title": "Aile Bağları (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0591a0e5-4881-4d85-b343-7e9de49d4423"}, {"title": "AK Parti'nin 23. Yılı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3a179151-e163-402d-b94f-3c8c3aa8538d"}, {"title": "Akif'e Veda (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fc56fcf9-2beb-4b37-8ea5-51d69d5977e9"}, {"title": "Âkif'in Hikayesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/048a686b-2c3c-4aec-86c0-f39942960807"}, {"title": "Akif'in Nidası (OMERZEN Productions)", "url": "https://suno.com/song/410b2e82-2811-4ad7-9bb5-beefb99a7145"}, {"title": "Akşamlar Zindan (OMERZEN Productions)", "url": "https://suno.com/song/ef076bc4-837e-433c-a55d-b58b1988f6cd"}, {"title": "Alan Walker - Şimdi Neredesin (Soldum) (ZEN Mix)", "url": "https://suno.com/song/1b1cc6c8-eac0-4e7d-8338-41acc20e6288"}, {"title": "Aldanma Ehtiyatqar! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/257706da-2e76-431e-82c7-a7e454c006e5"}, {"title": "Ali Kınık - Tanrım (OMERZEN Productions)", "url": "https://suno.com/song/0d188e1a-bbb9-4448-80de-86bf1a111b26"}, {"title": "Alkışlama İstemem Asla (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d384449b-3be4-4860-9864-5c374f8d2959"}, {"title": "Alp Er (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7494b87c-f993-4222-ac35-242b3746dcc0"}, {"title": "Âm Üstüne Ferman (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/eb4a3c76-c57b-49ee-8c1e-0411adbd1fe2"}, {"title": "Amına-Coin (OMERZEN Productions)", "url": "https://suno.com/song/0716aa8e-3503-4fbc-a22a-a9adabe01fd4"}, {"title": "Anadolu'nun Sesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/739f4133-a0ef-46e7-a910-73d29f863c00"}, {"title": "Analı Kızlı (OMERZEN Productions)", "url": "https://suno.com/song/2e5296c8-cfe9-42ab-accd-c94f84b88b8d"}, {"title": "Anayasa Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6e092cbe-6f95-4db6-90a6-78cff337ce4e"}, {"title": "Angaralı Turgut'a.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7635d2bd-bc5f-40ac-a973-43d74f9fa2d3"}, {"title": "Anlamı Yok (OMERZEN Productions)", "url": "https://suno.com/song/1f001978-242d-4dcf-8340-c602d33e7a1d"}, {"title": "Annemle Sohbetin Tadı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/72a48113-2dce-4dc7-bbfe-e2c02b2646c3"}, {"title": "Arab Refugees (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b4884667-0151-4977-bb3b-c200f4091534"}, {"title": "Aralık (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9250f5ad-9ff4-4829-a085-9deed693d37c"}, {"title": "Arefe Günü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0ed6779f-ec43-466d-99ad-7b58f3dbd68e"}, {"title": "Arefe: Holy Day (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/19ed6872-512f-4bfa-b7eb-ecfc0c94f88b"}, {"title": "Artık Yeter (OMERZEN Productions)", "url": "https://suno.com/song/e89b13ee-72f5-496b-90a8-a16c9654b2cc"}, {"title": "Ashura (OMERZEN Productions)", "url": "https://suno.com/song/1314500e-34df-4c55-b2d1-d94f8acf5f5d"}, {"title": "Aşık Veysel - Dostlar Beni Hatırlasın (Cover) (OMERZEN Productions)", "url": "https://suno.com/song/9bb3002a-9b9d-4dc2-bfab-56349c71a6b0"}, {"title": "Asırlık Çınar (OMERZEN Productions)", "url": "https://suno.com/song/4984071e-0fde-400b-83cb-9a180f3d486a"}, {"title": "Aşk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cbd9f62b-e95f-41b7-9164-9527d6aa05b1"}, {"title": "Aşk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/320284d8-7c1c-4cc6-bb32-4696d376e19c"}, {"title": "Aşk Benimle Başkadır (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cad5465a-073c-4380-adb9-90f2565600b6"}, {"title": "Aşk Mevsimi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b2fb5d9f-0719-44df-840d-80dc1f08ce47"}, {"title": "Aşk Nedir? (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/38072c68-24a2-409f-b773-601e61d195c8"}, {"title": "Aşk Yeniden (ZEN Mix)", "url": "https://suno.com/song/9a36ba0f-2ba5-4c79-9af8-beb8abcaf38d"}, {"title": "Aşk-ı Dil (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b3c1049a-4af2-4a87-98ab-e18714fecd92"}, {"title": "Askıda Simit (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/83146f47-e5c3-4c7e-8a4c-62033b49ba7d"}, {"title": "Aşkın Hikmeti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c6b3b89f-d546-4ac7-917d-122f67feb358"}, {"title": "Aslan ve Fare (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1ee55ce6-9013-41fa-a591-0f0db8217dd4"}, {"title": "Asrın Yemini (OMERZEN Productions)", "url": "https://suno.com/song/2a305f37-bb6a-450b-b8da-32457ca6a393"}, {"title": "Aşura Günü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/04dd10bc-026a-412b-b128-af12059ec13c"}, {"title": "At Eti Gurmesi (OMERZEN Productions)", "url": "https://suno.com/song/795136e9-2ec4-4c9d-b3b3-a8a29345324f"}, {"title": "Ata Demek (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5469f03c-350f-4c6f-af4c-7f89783e2030"}, {"title": "Atalarda Bir Gün (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5910c49b-4437-4344-88a4-95779ba502e6"}, {"title": "Ataman Hocam", "url": "https://suno.com/song/2b161d33-8e94-4547-a08b-d42b2070179a"}, {"title": "Atasözleri Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/55a6bd38-8fad-4706-b779-9a5051fc7027"}, {"title": "Atatürk (OMERZEN Productions)", "url": "https://suno.com/song/ed81fcbd-64cb-40ea-a372-a89a6c8dc6d4"}, {"title": "Avicii - Yüksel (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d3e481b0-e1d6-4c5a-9a65-9b6d43056e95"}, {"title": "Ayağa Kalk (OMERZEN Productions)", "url": "https://suno.com/song/369206a4-7cc2-4bab-a9da-dd1acc1c2f73"}, {"title": "Ayın Sonu Gelmiyor be Hocam (OMERZEN Productions)", "url": "https://suno.com/song/f32d48d1-a1f8-4822-9d75-7a433e0d7bcc"}, {"title": "Ayna Nöron (OMERZEN Productions)", "url": "https://suno.com/song/07a1e3e0-9fdb-41bb-beab-e56f72ec2769"}, {"title": "Aynadaki Korkak (OMERZEN Productions)", "url": "https://suno.com/song/c35eaa13-7c59-48f7-9775-2cc32f86adef"}, {"title": "Azad Vətən (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f09cd663-730c-4d78-9040-871e4859887a"}, {"title": "Azerbaycan Türk Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/84155d01-e3f1-4c5c-89d6-d5fa108c43e0"}, {"title": "Azerbaycan Türk Marşı v2 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/89863d63-c4fe-44f2-adb9-2023ce7ceb69"}, {"title": "Baba (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/00660071-a206-48f5-a33c-2be1ceacbe46"}, {"title": "Banklı Nanik Masalı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/68fb44e1-8377-465a-87a8-314e9f362e33"}, {"title": "Barış Manço - Bu Gün Bayram (OMERZEN Productions)", "url": "https://suno.com/song/a7c69be1-981a-4a03-817d-9489575ab8ec"}, {"title": "Barış Manço - Dönence (Cover) (OMERZEN Productions)", "url": "https://suno.com/song/8d7da47c-1ee7-457d-a197-5ed03b9a07c0"}, {"title": "Baturcan: Stand-up Show (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f5a9ec69-d5a9-4958-8854-caf7354792e6"}, {"title": "Bay Bay Bay (OMERZEN Productions)", "url": "https://suno.com/song/16e839dd-d696-4fe5-b5c8-0a4f99e3e61f"}, {"title": "Bayram Ola! (Arapça) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c5b21971-9155-4d0d-a83e-398d85245513"}, {"title": "Bayram Sevinci (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8640171d-1786-4b6e-8e6d-61d7e9af3d01"}, {"title": "Bayram Trafiği (OMERZEN Productions)", "url": "https://suno.com/song/a825840f-04f5-496c-89ab-abea1703038a"}, {"title": "Bayramda Boş Yollar (OMERZEN Productions)", "url": "https://suno.com/song/1e69b854-968c-457c-8f52-ccee0a7e195b"}, {"title": "Bayramdır Bugün (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6876b0e8-891f-4229-a374-a79898591eea"}, {"title": "Bedel Nedir? (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2bce2af7-f3e6-47d0-963f-a7addfae5d4d"}, {"title": "Beethoven - Allegro con brio (ZEN Mix)", "url": "https://suno.com/song/08e29322-9041-4b6c-a0c2-b1bd2c77481a"}, {"title": "Being Lonely (OMERZEN Productions)", "url": "https://suno.com/song/ac972f54-34fa-4c99-a225-ab61aafe5174"}, {"title": "Bekir'im.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/01902a86-f250-48e1-a168-ee8ed057982c"}, {"title": "Beklemek ve Ertelemek (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e968a551-be8a-4085-be3a-dfed9899f731"}, {"title": "Bekleyiş (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/38769f13-efea-41f5-94fa-3b65d95e7f45"}, {"title": "Ben Dulum (OMERZEN Productions)", "url": "https://suno.com/song/7f7ae82a-617a-4295-9a9a-0dc525b65974"}, {"title": "Ben Senden Razıyım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9800af45-36ba-4a7a-884b-1c606ddb3f26"}, {"title": "Ben Sizin Babanızım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a5d2940a-dfc9-4eef-bb63-5326c309b4dd"}, {"title": "Ben Tek, Siz Hepiniz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b4f98696-3cec-46c8-85fd-0052764133c8"}, {"title": "Ben, Amanda Knox (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ca529834-baea-4132-8600-255cbc4028d9"}, {"title": "Benim Adım Ateş (OMERZEN Productions)", "url": "https://suno.com/song/6fe3d6ad-b872-421f-890d-9932bb007a61"}, {"title": "Benim Dangarang (OMERZEN Productions)", "url": "https://suno.com/song/e6cd8342-e1f1-42a2-a89c-ec656afdc41d"}, {"title": "Benim Karım Dizi Manyağı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a235312d-68ed-4993-98eb-972d93fa61a3"}, {"title": "Berat Gecesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0945288b-54ca-4396-90c0-53053abbecee"}, {"title": "Beton Gülleri (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d9e667aa-a72e-4ef7-87c0-75c9cf85993a"}, {"title": "Beyân-ı Akl-u İrâde (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/09f5af48-dc9b-4e3d-8301-54cb7d319c95"}, {"title": "Beyaz Önlüklüler (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/48d7b48f-ebce-4ddb-b871-f92cb0b54a39"}, {"title": "Beyazlı - Noel Bayramı (OMERZEN Productions)", "url": "https://suno.com/song/287e5b47-5744-490a-ba38-ae8c597706f8"}, {"title": "Bilanço (OMERZEN Productions)", "url": "https://suno.com/song/f39a8fe1-67b0-40d9-bbf9-010d51e61f1a"}, {"title": "Bilimlerin Şâhı: Matematik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/50bd76d1-d6db-41b4-9047-24832a990078"}, {"title": "Bilirim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/abf4afde-89b9-4d0c-8cc8-83df9460ddf1"}, {"title": "Bilmem (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f49e7430-a87c-4915-9e6b-7b3e6b9ade40"}, {"title": "Bir Bahçıvan Vardı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8093a917-dbd0-4312-b881-318811733857"}, {"title": "Bir Garip Memur (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/03cc31d9-fead-43ea-9e83-471e7ae9d910"}, {"title": "Bir Hayat Dersi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5c526001-1598-4e1c-a3e7-373193e0678c"}, {"title": "Bir Kahraman (OMERZEN Productions)", "url": "https://suno.com/song/95162cee-6a99-4456-b9d2-84d591b5e9bd"}, {"title": "Bir Mühür Masalı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d505d99a-4b5e-4cd4-80cb-91941cb97984"}, {"title": "Bir Nasihat Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a9fe415a-9d56-4ac7-9877-7253deff2456"}, {"title": "Bir Sarayda İki Sultan (OMERZEN Productions)", "url": "https://suno.com/song/fa2d9b57-3ea5-4eca-8129-51263b0cbec8"}, {"title": "Bir Tabibin Hazin Sonu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7cd3a00d-27c7-4fbe-a003-7f773508ee3d"}, {"title": "Birlik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/543d528b-68b6-4d20-9e46-660975a3b6fb"}, {"title": "Bitti Sanmasın (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/69e87d2b-fa01-413e-b389-99832e8cfa0b"}, {"title": "Bıraktı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cf6d059c-5eeb-404c-a6cb-5ae1e9d41184"}, {"title": "Blood Films Official", "url": "https://suno.com/song/86b09658-41fe-45b2-a303-66ccf82a39ac"}, {"title": "Blood Films Official", "url": "https://suno.com/song/f76ef79c-4f14-4715-8c7b-8a31cf359e4e"}, {"title": "Blow the Horn (OMERZEN Productions)", "url": "https://suno.com/song/0c444f4b-37bd-4b9c-8a78-33c1ea23bcb9"}, {"title": "Boş Laf (OMERZEN Productions)", "url": "https://suno.com/song/049d16a5-4221-49af-a37a-087e84562a3c"}, {"title": "Boşluğun Çağrısı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1ed6ede5-8d77-43cd-989f-702231cfb155"}, {"title": "Boykot (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0dff5d88-9289-484d-aef6-00719308b3a2"}, {"title": "Böyle Biline (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3f5a491f-9d62-4c19-9bb4-ca178af68592"}, {"title": "Bozkırın Yanık Sesi: Neşet Ertaş (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/138cc040-cf00-41a0-95f2-0b4975a04066"}, {"title": "Bozuk Düzen (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/271a7cb9-129d-42dd-a896-ae7fa28b7055"}, {"title": "Bozuk Fıtrat (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8b1b1348-41bf-41b1-90db-21e86a9dca22"}, {"title": "Bu Acayip Şeyler (OMERZEN Productions)", "url": "https://suno.com/song/0b93b901-5cbb-4866-825c-ae29a288cb62"}, {"title": "Bu Benim İsyanımdır (OMERZEN Productions)", "url": "https://suno.com/song/e819c1c1-4762-4fe9-8e86-7fdbdd78497b"}, {"title": "Bu Böyledir. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8a6c5eb0-f48c-434c-9965-12ade818ee4d"}, {"title": "Bu Gece (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d32cec10-602f-4b5d-8e5a-57364e90ef1e"}, {"title": "Bu Mu Adalet? (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0c10c945-e388-4042-b386-74ac033d8d1b"}, {"title": "Bu Ülke Düzelmez (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f55e12b6-c26e-4781-a95f-ede295621d19"}, {"title": "Bugün 23 Nisan (OMERZEN Productions)", "url": "https://suno.com/song/67831a74-d2ab-4590-a0f7-1a85a3bd0b4e"}, {"title": "Bunamış Olmalı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6b215483-835d-4a88-b421-87fdec337b3e"}, {"title": "Bura Bizim Gardaaaş (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/96afc0b9-f986-489d-836b-85bcde71a748"}, {"title": "Burası Çanakkale (OMERZEN Productions)", "url": "https://suno.com/song/e2a287c8-f3f3-4fc9-af37-37386d211cd3"}, {"title": "Burdayım be Burdayım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b1a4e8c0-d09b-4f77-91c8-4ba56111101e"}, {"title": "Buruk Bayram (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/87126a3b-7202-4f0a-ad76-771b364d14f4"}, {"title": "Büyük Taarruz Yunanüsü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/77ab60ad-698b-4bda-8ec7-f77548954c7d"}, {"title": "Buzz gibi soğurum senden. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/dcdbd0cf-a6ca-4410-b439-d496bfd7c610"}, {"title": "Bye Bye Tuğyan (OMERZEN Productions)", "url": "https://suno.com/song/2825fc9f-2824-4dfe-be55-1af25677d77f"}, {"title": "Cahilin Hali (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/65608195-067e-4d2e-b03d-def5291e280f"}, {"title": "Can I get an Amen? (OMERZEN Productions)", "url": "https://suno.com/song/6bbf8d8b-9843-4e73-b6b2-4aa75ffcdcec"}, {"title": "Can Pazarı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9b50eeae-4c30-48da-b042-f39fe66e84fb"}, {"title": "Can Sıkıntısı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/959adde2-0f5d-49c2-bd79-ff44365c4b8b"}, {"title": "Cana Can Geldi (OMERZEN Productions)", "url": "https://suno.com/song/f3304447-d561-4dea-9dd6-aa9ac084da4e"}, {"title": "Çanakkale Zaferi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7bcd7c0c-cf9c-4781-bb8f-7c97a32c6320"}, {"title": "Cancağızım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d3e63d9f-644f-49b3-8431-674c51d50a2c"}, {"title": "Canim Cananim (OMERZEN Productions)", "url": "https://suno.com/song/10e2f3e4-0e8b-445b-9775-208db0974ea6"}, {"title": "Canım Anam (OMERZEN Productions)", "url": "https://suno.com/song/eba892bf-8028-406e-8afe-680ccb4847c0"}, {"title": "Canım Annem (OMERZEN Productions)", "url": "https://suno.com/song/4c3e99e9-3881-4a67-9c57-8fd5bac2584a"}, {"title": "Canım Öğretmenim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0c9a25a9-8f1d-4c97-835d-ea406fb1cc9f"}, {"title": "Canım Öyrətmənim (OMERZEN Productions)", "url": "https://suno.com/song/2857726a-a95e-485b-ae1b-e28153940df3"}, {"title": "Capri-Sun (OMERZEN Productions)", "url": "https://suno.com/song/4f7c6d4b-fd14-43db-82c2-925fea73cdc7"}, {"title": "Çar Hazretleri", "url": "https://suno.com/song/d68eeda1-ea1b-4aa5-ab99-c7dcb4d862d2"}, {"title": "Çare Sensin (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/742c6cf3-2719-4e1c-a0fd-82e3491a1465"}, {"title": "Çarşamba Çıkmazı (OMERZEN Productions)", "url": "https://suno.com/song/f5b83ab4-ba07-4e8e-9f76-ea8bb37a99d5"}, {"title": "Çatlak Gramofon (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/03e53f7d-b8c8-4b72-b30c-8931304051c0"}, {"title": "Çay ile Gofret (OMERZEN Productions)", "url": "https://suno.com/song/92e03991-b88c-4acf-acc6-b311d5995fc0"}, {"title": "Ceddin Deden (ZEN Mix)", "url": "https://suno.com/song/01f1f901-e6e3-4ac2-93ea-e0a53aa32126"}, {"title": "Cehalet (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cb02d8dc-f260-4439-8003-b4a6a37b3613"}, {"title": "Cesaret (OMERZEN Productions)", "url": "https://suno.com/song/ab0eec6e-e470-479b-a5aa-290642a103b0"}, {"title": "ChatGPT o3 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/042d06b9-1da4-4fa4-b0c7-b1ab2b64d472"}, {"title": "Çiftlik-i Tamah (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b96d3535-24f6-456a-a548-b5ac5f8caadf"}, {"title": "ÇiftlikBank'ın Sonu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/89d3f077-538e-454c-98e9-e49caa80484d"}, {"title": "Cilvenaz (OMERZEN Productions)", "url": "https://suno.com/song/57b0252b-821b-48c7-8f62-a6084f62b161"}, {"title": "Cimri (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1072929b-7a8a-491f-a956-1839e57c86bd"}, {"title": "Civa (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/85b0b95f-5ac3-4b62-ad48-63a1cbd57536"}, {"title": "Çizin Gitsin! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/774a34e8-e8a7-40c3-b429-ca569ceaa459"}, {"title": "Cırcır ve Karınca (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/78a86c60-77f1-4f77-aa21-f3ceb24eed25"}, {"title": "Coffin Dance (Vicetone - Astronomia) (ZEN Mix)", "url": "https://suno.com/song/bb752057-6712-4d90-8eb7-9696c829b6fd"}, {"title": "Çöküş Fermanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b4fe41e5-fce6-4a2c-a6bd-9db26d863a1b"}, {"title": "Coldplay - Clocks (ZEN Mix)", "url": "https://suno.com/song/f1404ffd-c6f9-4099-98d8-aa04da9afca4"}, {"title": "Colors of Turkey (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/85b0722a-d40a-4370-a743-c0fdf9a58103"}, {"title": "Çorum'da bir köy (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5683c9c4-70c2-40bc-a0d4-4ad2b15559f0"}, {"title": "Cuma Günü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7fb4927b-9f84-4c36-9ffb-ac9a1e69a3bc"}, {"title": "Cuma Tevbesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/52311d42-adef-4ea9-ad8a-7865d3b8e41e"}, {"title": "Cuma Vaizi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/15e24704-d88f-46bc-9c5f-ead0fa3e1ece"}, {"title": "Cumhuriyet Mahallesi'nin Ağıtı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/853281b4-1d10-4ba2-8acb-1463ba342c19"}, {"title": "Cumhuriyet Olur (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/057434b1-19b8-4bd7-a2a8-56a2b9e7b604"}, {"title": "Dan Dan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fd58e012-79c0-4483-8d0e-43ce8eec1aff"}, {"title": "Dangaranga (OMERZEN Productions)", "url": "https://suno.com/song/daa0a05a-64d0-47a3-811d-613a571d7bb9"}, {"title": "Dava Yolunda (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7a01f188-e638-485a-9a6f-8b73eeecd2d7"}, {"title": "Dedim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a14e6846-ada7-4f90-928c-1eac85e88b2a"}, {"title": "Demet Akalın - Çalkala (EN Cover) (OMERZEN Productions)", "url": "https://suno.com/song/cb247120-0692-46d8-a0c1-ddccfafb579d"}, {"title": "Demir Atım (OMERZEN Productions)", "url": "https://suno.com/song/c270f35f-088c-41f5-8199-0a467154ba88"}, {"title": "Denetimsizlik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/54fb2e99-afb5-4072-bb4d-c86d78ca25db"}, {"title": "Denizlerin Efendisi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/517f5920-47b3-4954-af20-21415521e166"}, {"title": "Densin Muunlayt (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0f4f61d7-de89-4298-a9d0-bc7f47ae2765"}, {"title": "Der-Vasf-ı İlm-i Riyâziyyât (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a34e9681-b265-4b15-9c97-10bc4408a14d"}, {"title": "Destan (aka Çak Yüzüne) (OMERZEN Productions)", "url": "https://suno.com/song/eb1f50d5-4408-4742-89d1-f8ee9155fd8b"}, {"title": "Devlet'in Akıbeti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/23ac9cbe-98a4-4a6b-bb61-63a9368d3039"}, {"title": "Devrin Hileleri (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/246c7892-5869-4a59-a90e-4f317917791b"}, {"title": "Dilan imdi azad olmuşdur. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f9f09fb2-9935-436c-8b07-3b74b6d6331c"}, {"title": "Dilrûbâ (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4fe7806c-c2cc-49c1-9bf8-097503b31cc8"}, {"title": "Dinmiyor Sızım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9979abe8-42ed-4420-a221-eb7e1c34724d"}, {"title": "Diriliş Destanı (OMERZEN Productions)", "url": "https://suno.com/song/146ac0ce-7b3b-44ea-8d75-4d99fa883359"}, {"title": "Diriliş Zamanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/23b12b73-b688-415e-8b95-1f350a3f12d4"}, {"title": "Discord Cortladı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/55c3844c-1a33-46e8-93ea-bbce189bfb31"}, {"title": "Doğa Alarm Veriyor! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fd7f89bd-8250-4b92-a6f8-8e531ff8dca1"}, {"title": "Doğru Yol (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/afa9a524-be2b-4950-9c1b-7fe7a31e48fd"}, {"title": "Dombra (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/acb7eb1e-43ce-4cae-b843-dd697a5281d6"}, {"title": "Dön Ha Dön (OMERZEN Productions)", "url": "https://suno.com/song/190f7328-f85f-4c4e-a806-de7420d24fdf"}, {"title": "Dön Sevdiğim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/54d1ffdf-8662-4d68-ba7d-d35c70e94dbe"}, {"title": "Don't Celebrate my Brother (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7892ad34-10c3-42e5-a9e0-a190e90b80fe"}, {"title": "Döndüm Kendime (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e75694b8-18a7-4a9e-9d70-9a7f4ff22420"}, {"title": "Dönekler (OMERZEN Productions)", "url": "https://suno.com/song/a5ff820d-baee-432b-a80a-0a3745038cdd"}, {"title": "Dost Dediğin (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3bb7f64f-e101-439a-813e-7412a812a3da"}, {"title": "Dost Olmak Varken.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/57185869-69ac-4a45-9aed-b7363b8c1ce4"}, {"title": "Dövlətin İşi (OMERZEN Productions)", "url": "https://suno.com/song/359265a1-2231-46d7-8d72-76cdcecf83cc"}, {"title": "Düdüklendiniz. (OMERZEN Productions)", "url": "https://suno.com/song/676e7cd2-ecd6-4683-b82b-5484b81697ec"}, {"title": "Duhân-ı Âteş (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/12ae9a3c-b344-4295-8f5f-d2c9de1a33fd"}, {"title": "Dur (OMERZEN Productions)", "url": "https://suno.com/song/f9024032-49c4-4d81-8a63-7a7fa6173c9e"}, {"title": "Durma Ey Gönül (OMERZEN Productions)", "url": "https://suno.com/song/c29576c3-3e38-4d37-97a9-4ab73ba70f81"}, {"title": "Durmuyor Zaman (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1404c9a9-ce84-4ce0-8a51-2274c8dccedb"}, {"title": "Duygusuzlar (OMERZEN Productions)", "url": "https://suno.com/song/f4ac33ec-3187-4185-beca-e67b1bdb1ed8"}, {"title": "Ebedi Vatan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ce8c7b27-e85a-43f9-a94c-b5171ee8d4d2"}, {"title": "Ecdad Marşı (OMERZEN Productions)", "url": "https://suno.com/song/5bf55bc9-6e9f-4531-a777-99bee6a62bf0"}, {"title": "Echo In The Heart (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9f3db381-4962-4e92-9bd1-8332d6768b80"}, {"title": "Edebiyat Sevdası (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8f7c26c1-59b1-4dc7-9f17-abd6fd4c35aa"}, {"title": "Efsane Geri Döndü (OMERZEN Productions)", "url": "https://suno.com/song/9e82bb8b-a9e8-4b1e-af82-374d3c2ead7d"}, {"title": "Efsane-i Süt (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d5481680-064e-4205-bad2-91b643706f61"}, {"title": "Ege: Âteş-i Hüzün (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ac630ec4-d28d-4c5d-ae79-bee01bd5bff3"}, {"title": "Egemenlik Sözü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/459f2a07-cc9a-469b-8c6c-638b9b956bc8"}, {"title": "Elalem Ne Der? (OMERZEN Productions)", "url": "https://suno.com/song/647e188d-3bc6-4e75-b883-fbff9b272593"}, {"title": "Electric Dreams (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/27cdac49-e33a-4eea-85b6-7157bef7e32c"}, {"title": "Elvedâ (OMERZEN Productions)", "url": "https://suno.com/song/bf9a0322-6b7d-4da7-9aee-ab7080618edf"}, {"title": "Elvedâ 2024, Merhaban 2025 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e52b703d-10e0-48f3-bbb7-2955293cf163"}, {"title": "Em Yek in (KÜRD-TÜRK MARŞI) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2acf1cac-f161-4ebe-ac92-21ebec965502"}, {"title": "Emek Hırsızları (OMERZEN Productions)", "url": "https://suno.com/song/bbf15738-f9b3-44d3-b7d3-b24d2bf23eb3"}, {"title": "Emeklinin Maaşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fa07dca4-bc9b-4cd1-8d5c-fb6bd3a08160"}, {"title": "En Büyük Sevap (OMERZEN Productions)", "url": "https://suno.com/song/c695d09c-feae-4806-aff8-928353b7a1e4"}, {"title": "En Karanlık Gece (OMERZEN Productions)", "url": "https://suno.com/song/f4c8eb9f-4585-4b6f-881d-1f985478d677"}, {"title": "En Uzun Gece (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4b9ae8bd-051d-4d41-ba43-0e367eeee76a"}, {"title": "Enchanted Christmas (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a3549ef2-5e06-44a7-90e0-84599b3e615b"}, {"title": "Eng Uzun Tun (OMERZEN Productions)", "url": "https://suno.com/song/916eef19-af3b-4229-a499-eca82069e838"}, {"title": "Engel Tanımaz Yürekler (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c58092f5-2690-4c4e-837a-31821fccdf60"}, {"title": "Ergenekon Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/54d45045-8fc0-480b-ae93-69c2ce6c3300"}, {"title": "Erkek Milleti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/715fe7cd-bf4a-4f3f-9d34-2021264a2aa0"}, {"title": "Eşeğin Kahkahası (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4d20d864-35df-4d76-b757-9b34526c6384"}, {"title": "Eşek ile Tilki (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/72955299-e7e8-4fa6-b364-06d0985f3e75"}, {"title": "Eşitlik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1757bc30-ab30-4df3-a20e-ec6a9d3a94c1"}, {"title": "Eski Günler (OMERZEN Productions)", "url": "https://suno.com/song/f97890e5-4f94-4b2b-ae97-4583e8c4c297"}, {"title": "Eski Türkiye (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/09d97348-ddde-42fa-8ed7-cda3296e8ebb"}, {"title": "Essosyal-i Medyâh (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6a1b698b-ace7-4218-b99d-94fd34a9dfd9"}, {"title": "Estetik Manyağı (OMERZEN Productions)", "url": "https://suno.com/song/2e9dedf4-13d7-4b3f-b076-c42a9d123d1c"}, {"title": "Etiket Hayatlar (OMERZEN Productions)", "url": "https://suno.com/song/54f63262-477c-408f-87c1-162a20eb8e33"}, {"title": "Evet Sen Sen.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8cdb68b5-e646-4247-a1fe-1dc10ea3e916"}, {"title": "Evgenci (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5fb4024d-c3f9-44ba-98e5-8dc5235ae209"}, {"title": "Evgeny Grinko - Field Extended (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/99b32245-327b-4d25-af98-682184c6fe3a"}, {"title": "Ey Güzel Canan! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/03764233-b529-4fd2-a875-227406886356"}, {"title": "Ey Güzel Canan! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2e86e91c-aa05-457c-8bd0-1176a8dab375"}, {"title": "Ey Hünkârım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a4a6c3c9-08b1-4d71-b653-3437b15a7f08"}, {"title": "Ey Sen.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/54a400cd-a423-40b2-a5d3-d9cba9a0654a"}, {"title": "Ey Sırdaşım (OMERZEN Productions)", "url": "https://suno.com/song/314415dc-198b-4290-9ebe-b8bb6b81e799"}, {"title": "Ey Türk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/71f994ad-0985-4cb2-8f7e-87e754b7f706"}, {"title": "Ey Türk Kızı! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/351adb89-8dc7-49f8-b3a3-4ed6d2293bbb"}, {"title": "Ey Vatanım (OMERZEN Productions)", "url": "https://suno.com/song/8f769630-6c42-44dc-82d3-02727cbbcc6c"}, {"title": "Eylemez İsen Gayret (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/29981da2-162e-439b-af24-58172d8fecbd"}, {"title": "Ezan", "url": "https://suno.com/song/b33f29aa-1b7b-4420-a806-4731ea180c23"}, {"title": "Ezan", "url": "https://suno.com/song/d4cd11fa-4bc6-4f40-aa63-cace21e4811a"}, {"title": "Ezan (Öz Türkçe) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/28d4288c-4257-4ce5-b20e-ce5fe7bdaa10"}, {"title": "Ezan (Türkçe) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cbabf345-cb0a-409c-95a5-ddc627a27e4c"}, {"title": "Əzrayıl Gəl Al Məni (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/03c1501e-e62f-4b59-80f5-0bfa32f6c351"}, {"title": "F5 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8f5d2939-95e3-427a-b2ac-047c86387b4e"}, {"title": "Fâni (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cdd601c8-917a-4da3-9382-6bb1458acea2"}, {"title": "Fani Dünya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2922df41-bcbf-42de-a20c-39448c2810c9"}, {"title": "Fani Dünya, Yalan Dünya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6700a86c-10e4-4f7f-9ce8-e7a999b49063"}, {"title": "Fare Kapanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1f351fa4-b9f7-4d85-ac9c-1da4abc29cd9"}, {"title": "Fareli Köyün Kavalcısı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/993c6e3c-221b-415b-a8cc-38e7eafd9fe5"}, {"title": "Fatih'in İstanbul'u Fethettiği Yaştasın. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9995b929-61e0-4502-b116-c2f5abb1ff15"}, {"title": "Feminist (OMERZEN Productions)", "url": "https://suno.com/song/d7821a12-9816-4a2e-8c0e-dad516ffcbc3"}, {"title": "Fenomen Marşı (OMERZEN Productions)", "url": "https://suno.com/song/eef7b4f3-02fb-4c7a-992b-4c6cf95eb2e3"}, {"title": "Fentanil Tehlikesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a9ef9d62-73ed-41e0-ad5e-c068f3193bbf"}, {"title": "Ferdi Baba'ya Ağıt (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d5eee115-ee65-41cf-ad74-afa196bf6269"}, {"title": "Ferdi Tayfur Efsanesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d369bac2-4a50-4f00-98dd-0b83b015dce1"}, {"title": "Ferdici Zındık :) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/423894d4-4e52-4bc8-840d-fb89ed6b3762"}, {"title": "Feryâd-ı Âşık (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/747da51a-50aa-4396-a6f6-5ab8f8268b01"}, {"title": "Filenin Sultanları 2 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9dbc8d83-695d-4071-9046-2b6315347bc9"}, {"title": "Filiz Akın Anısına (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b3e5363c-7b8e-418e-9ea1-f582175f025e"}, {"title": "Film İcabı (OMERZEN Productions)", "url": "https://suno.com/song/c75ae57b-e09e-4b34-be49-a0da8e3c28fd"}, {"title": "Fincandaki Zehir (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/55734dc7-e833-4697-8ba2-be9132c9c295"}, {"title": "Fırında Hindi (OMERZEN Productions)", "url": "https://suno.com/song/0106752f-a56b-4ff3-9a2f-30146f7f01f1"}, {"title": "Fonksiyonlar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9feea155-a471-4b72-a6ca-5ffeb76079de"}, {"title": "Gaflet Risalesi v2 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/02e0437b-ddc6-4a97-bfb6-fbeeffd01be2"}, {"title": "Gangsta Hayat (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/38b17e66-b8cd-4215-acc0-89545dd52da5"}, {"title": "Garip Yolcu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6c6c6de7-5ead-43c1-929e-d2ee94ecf8e0"}, {"title": "Gaydırı Gubbak Dünya (OMERZEN Productions)", "url": "https://suno.com/song/282468e1-60ea-43e5-8df1-cb8e2846c691"}, {"title": "Gayemiz (OMERZEN Productions)", "url": "https://suno.com/song/80e36d2c-cc10-4e22-889c-b2782b8b4c78"}, {"title": "Gazel Der Vasf-ı Riyâziyet ü Hendese (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ffc01d75-ff11-4748-aeca-c084e9829bd7"}, {"title": "Gazze'nin Feryadı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f277f3ec-a465-4c92-ba66-3421f3a3f5fa"}, {"title": "Gebze'de Kıyım Var! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f4d79f6f-ea04-4a68-9994-2b745185f0d2"}, {"title": "Geçer Zaman (OMERZEN Productions)", "url": "https://suno.com/song/260efa0a-9725-415e-8d47-162e7ea98d46"}, {"title": "Geçim Derdi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/86a96e96-927c-4d37-bc00-c70c4a2580be"}, {"title": "Geldi Göynümün Sultanı (OMERZEN Productions)", "url": "https://suno.com/song/6661f95c-bc9b-409d-86bc-86116ddda899"}, {"title": "Geldi Ramazan (OMERZEN Productions)", "url": "https://suno.com/song/3231e499-62e8-492d-8ded-0f2d80dde229"}, {"title": "Geldi Ramazan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/87f4c100-bdef-4861-9f49-53fbe8061c97"}, {"title": "Gelme Mezar Taşıma (OMERZEN Productions)", "url": "https://suno.com/song/692d86bb-fec6-4619-ac22-dba766bb6472"}, {"title": "Gençlere Öğüdüm (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c521e2f4-bed0-4b5f-b462-afec7803d9ad"}, {"title": "Gençliğe Emanet (OMERZEN Productions)", "url": "https://suno.com/song/ac1c75e2-6f4d-4757-8c2e-470249b1e091"}, {"title": "Gençliğe Emanet (OMERZEN Productions)", "url": "https://suno.com/song/1a5c4c3a-17f3-46e2-8190-3313be3caf89"}, {"title": "Gençlik Nereye Gidiyor? (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b0dfb3e1-6e8e-4c3a-a9cd-759dc8dd9af7"}, {"title": "Geometrik RAP (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7debbeeb-bd46-4295-84b3-5b20cb580b06"}, {"title": "Gidiyorum (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b25b0d67-7b91-4668-9726-d3d9cde32a49"}, {"title": "Gitmez İmiş (OMERZEN Productions)", "url": "https://suno.com/song/c517084f-d33a-4ca2-857e-b961f20153eb"}, {"title": "Gitti 6.3 Milyon (OMERZEN Productions)", "url": "https://suno.com/song/51e728d5-3378-4d4b-a01f-7e0f29a5cff5"}, {"title": "Gizli Cevher (OMERZEN Productions)", "url": "https://suno.com/song/27abe0ab-5420-4db1-a279-99a6343c5aa8"}, {"title": "Go Home, bitch! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7940bed2-b0a7-4dfd-b16c-1a9323fb8f55"}, {"title": "Gönlümde Bittin Sevdiğim (OMERZEN Productions)", "url": "https://suno.com/song/ab2f2ed0-5282-483b-b0e7-e431a42c0a1c"}, {"title": "Gönül Bahçemde Açan Gül (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/63546adf-6a31-499a-8c26-4ca33581b17b"}, {"title": "Gönül Gözü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3a6dbf48-793e-4c88-99e9-7c567fa6894f"}, {"title": "Gönül Yolculuğu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/88ae8ec5-19b8-469d-8bd7-0c1907adf7c8"}, {"title": "Gösteriş Saltanatı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/33e33750-6323-44ec-b921-61d1cdd531c4"}, {"title": "Göz Hapsi (OMERZEN Productions)", "url": "https://suno.com/song/0df294dc-231c-4a7d-bc63-0b55734cb4d7"}, {"title": "GPT Lover (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a538d2fb-113f-4f90-abfd-ff2ab37f75ee"}, {"title": "Güce Tapanlar (OMERZEN Productions)", "url": "https://suno.com/song/f2350d9d-37c9-4065-88b1-86832fb365da"}, {"title": "Gül ile Diken (OMERZEN Productions)", "url": "https://suno.com/song/0320d199-9a1c-4062-8453-8b0cb4a39ebd"}, {"title": "Güldürme Beni (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8805be80-ad4c-46f8-9616-d47075e6f64d"}, {"title": "Gülnihal (ZEN Mix)", "url": "https://suno.com/song/da835970-fcb7-4eff-9cfa-84ca09a84134"}, {"title": "Gülümse Yarına (OMERZEN Productions)", "url": "https://suno.com/song/e8130a9a-05b5-457a-8834-5bc27b2c34e3"}, {"title": "Güneş ve Balçık (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f727aff5-c813-4456-adc5-2cd38a114806"}, {"title": "Hadi Salla (OMERZEN Productions)", "url": "https://suno.com/song/932b23d3-8e81-430d-82c7-4d1b1e65e902"}, {"title": "Hafta Sonu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d01881b5-7462-4fb2-b288-5560f1aba1a4"}, {"title": "Hafta Sonu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c0215b16-8e97-45c7-91ec-ad23afd003ff"}, {"title": "Haftasonu'nun Sonu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9f3db22c-6bf4-46bf-b8c7-659db6c03d84"}, {"title": "Hakikatin Sesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f97a61fc-4184-40dc-9795-1b42f30545ca"}, {"title": "Haktan Ayrılma (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bf3e9c50-25b8-4b05-9a8f-4a324322b84c"}, {"title": "Halimden Kim Anlar?", "url": "https://suno.com/song/0a30061b-b00a-46c9-a2a1-aac7b5b9aa81"}, {"title": "Halk Konserleri (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4cf8d090-de97-47cc-8442-f5915f35d51a"}, {"title": "Hall of the Mountain King (ZEN Mix)", "url": "https://suno.com/song/856ff0a8-c626-4713-a44d-3519460cd527"}, {"title": "Hamam Tavı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fdee0af3-8062-4df9-bab4-eee653fcbe7f"}, {"title": "Hasret (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/330fd9ee-ff31-4dae-9332-c12cddae74f6"}, {"title": "Hasretim (OMERZEN Productions)", "url": "https://suno.com/song/b8aebe83-7d07-4c99-ae8f-08a74c2ac0a6"}, {"title": "Hay Babanızın.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7f84aee2-5e5e-4570-950a-5e5c3d3d94d3"}, {"title": "Hayat (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d5f56922-d021-4c5b-a5a7-d023e29a2ea4"}, {"title": "Hayatın Acelesi Var (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1db44850-56d5-44ff-b338-0803fb735a64"}, {"title": "Haydi Artık Yolcu Ol! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/50af1605-43ef-4e1a-a9a4-bd027f645372"}, {"title": "Hayırsever Sapık (OMERZEN Productions)", "url": "https://suno.com/song/bede9a40-1363-4f2f-84f0-36103c273bd5"}, {"title": "Heatwave (OMERZEN Productions)", "url": "https://suno.com/song/959bd474-606c-4adc-912a-a0b7b080cb58"}, {"title": "Hekim Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ab9dcfbb-3d1b-4790-8166-39081547c39e"}, {"title": "Hep Aynı Yüzler (OMERZEN Productions)", "url": "https://suno.com/song/d0f28165-3138-49c2-9946-7f099a95d449"}, {"title": "Her Havuzun Dibi Aynıdır (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4353c665-8630-44ca-9c67-44ffa41c14c9"}, {"title": "Her İşte Her Yerde! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/65794d80-588d-4a7e-bfa4-1b1f25155522"}, {"title": "Herkes Dönsün Öz Yurduna (OMERZEN PRODUCTONS)", "url": "https://suno.com/song/6fdb8240-a337-4c63-9388-dda46a825d17"}, {"title": "Hey Gidi Köylü (OMERZEN Productions)", "url": "https://suno.com/song/1519a691-b651-40cc-be02-785bd49e0f86"}, {"title": "Hey Gidi Yalan Dünya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/aca9150c-886b-476f-803a-13e2019f216c"}, {"title": "Hezeyanlar (OMERZEN Productions)", "url": "https://suno.com/song/b64d43a6-3c34-4f71-90b7-177674fe91ab"}, {"title": "Hijyen Düşmanı (OMERZEN Productions)", "url": "https://suno.com/song/5f785117-d6d8-450f-b274-34d0e7ce57f0"}, {"title": "Hikmet Damlaları (OMERZEN Productions)", "url": "https://suno.com/song/15c00ad6-08f0-4978-b084-47af59ce6631"}, {"title": "Hikmet-i İlahi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7371649f-48e7-4df2-acd5-0d620f0a01ef"}, {"title": "Hitit Günəşi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/151d6a6c-6d67-43b2-b77e-f102036c5d95"}, {"title": "Hıdırellez Bereketi (OMERZEN Productions)", "url": "https://suno.com/song/5cd028fe-d4a7-4428-a549-0ddacefef8e7"}, {"title": "Hırsız ve Rasim Abi (OMERZEN Productions)", "url": "https://suno.com/song/88491abc-d74f-4651-9501-8129c13e7eed"}, {"title": "Hırsızlar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9fd24a61-1319-41db-9898-64db2961c870"}, {"title": "Hoşgeldiniz Okula (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6dc716f2-7cb2-444d-bf42-33d63a173196"}, {"title": "Hu Huu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/95fa4431-58eb-4da5-b1cf-3a4fe1e78b32"}, {"title": "I Am Hungry (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a2dc4341-9e33-4d37-a089-be5b44946d33"}, {"title": "I Am One for y'All (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3bdf4c52-856a-4a23-bac4-85bee0be179a"}, {"title": "I Found My King (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b1cb9487-ea23-4351-a2f4-933dc4b0d9ef"}, {"title": "İbrahim Tatlıses - Tell Me (Cover) (OMERZEN Productions)", "url": "https://suno.com/song/b44c3751-e1ce-4c55-9f2e-4a273a03429c"}, {"title": "İç Muhasebe (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a700eafb-25e7-46be-86df-6c97adeb18ff"}, {"title": "İçeri (OMERZEN Productions)", "url": "https://suno.com/song/e81c6bd2-e890-401a-b7ee-d06cbb764cdd"}, {"title": "İki Kutup Arasında (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/39dffb41-95ee-4c29-9bf5-4cdbfe2e8e27"}, {"title": "İktidarın Dönüm Noktası (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7f13c2cf-2a9d-453a-a16d-1972805b2be6"}, {"title": "İlber Hoca'ya (OMERZEN Productions)", "url": "https://suno.com/song/ef03627f-55c9-4a9a-8f17-6adc14290c5a"}, {"title": "İlimle Kaim, Aşkla Mağmur (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9424a5d2-3618-4be9-99a3-7c15fea9471b"}, {"title": "İlluminati: Bir Poz Oyunu (OMERZEN Productions)", "url": "https://suno.com/song/8860e139-312e-4f8b-bdbd-d59eb884c278"}, {"title": "İmralı'da Tatil (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/87769b7c-2dd1-4bb7-888e-e96e54ad9e42"}, {"title": "İnsân Olmak (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4812ba79-d3d4-4550-ae4c-6647a9545f29"}, {"title": "İnsanlar Havadır. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f1798a06-90cd-41b5-8803-222a27cec561"}, {"title": "İnsanlar ve Hayvanlar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bed7c361-1e41-4a46-84f1-5aa03f8481ee"}, {"title": "Instagram Filtresi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/52cc8d04-a8e0-46e8-b207-350e9ebe0b22"}, {"title": "Instagram Yasağu Kalkmışdur. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0cad37b5-b8ac-4a34-84e8-9fa040a720fe"}, {"title": "Instagram Yasağu Kalkmışdur. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/835f92b3-3b71-4509-abc7-01f51dc93d75"}, {"title": "Instagram'ın Hikayesi", "url": "https://suno.com/song/8018a75e-0c1c-47b6-97ac-5e9854f7c519"}, {"title": "Instrumental Sessions (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/25a79b2f-d3c5-4a92-92dc-7c61d3e7a6c2"}, {"title": "Instrumental Sessions #3 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6a919f19-0780-478e-a201-1c99e10abcf1"}, {"title": "Instrumental Sessions #5 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/27bf7794-2f8f-4f12-ae78-1212b6bbc92d"}, {"title": "Instrumental Sessions #6 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/759b0894-8592-4568-8b5c-c554cdcc5ed9"}, {"title": "İsraf Etme (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/dc7c06b2-5dbc-43f9-bed5-7c2ae8d6d281"}, {"title": "İstanbul (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c5140c0e-1f66-4719-b233-355182d115a7"}, {"title": "İşte Böyle Bir Ülke (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1e917df6-d87a-40b9-9f24-875148c9018d"}, {"title": "İşte Şimdi Raylar Yerine Oturdu! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1ab1f915-e316-4bd8-8440-1f78b8dfe646"}, {"title": "İşte Şimdi Raylar Yerine Oturdu! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/252f358c-4694-48f8-921a-29ec80c748c4"}, {"title": "İstiklâl Marşı \" 20 Dilde! \" (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/be31dd6f-709f-4271-a9a9-d397aebcedb4"}, {"title": "İstiklal Marşı (40 Afrika Dilinde)", "url": "https://suno.com/song/781c733b-9ee4-4f5f-a7a6-eafca7e7e382"}, {"title": "İstiklal Marşı (40 Afrika Dilinde)", "url": "https://suno.com/song/0de1a06c-bbc2-44cb-ab46-de5337fb182c"}, {"title": "İstiklal Marşı (40 Asya Dilinde)", "url": "https://suno.com/song/4f85400e-50d0-4bad-9c30-0138906d2a7e"}, {"title": "İstiklal Marşı (40 Avrupa Dilinde) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a03251fa-fcfc-4131-8f9d-be8d4d564948"}, {"title": "İstiklâl Operası (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4f65eecc-ba71-4550-adb9-5b3bdbed22ab"}, {"title": "İtfaiyeciyiz Biz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/98b6c595-4679-4243-892e-778ca55efa3e"}, {"title": "İzmir Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a90a0940-aeb6-4903-98dd-d176d17caa7a"}, {"title": "K-Pop (İmam Hatip Versiyon) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e2d6c643-e186-48ab-8de3-4c1dfad39df0"}, {"title": "Kaçışın Yok (OMERZEN Productions)", "url": "https://suno.com/song/bb30ef28-6263-4a35-ae72-256174b5eb1f"}, {"title": "Kader (OMERZEN Productions)", "url": "https://suno.com/song/798a1ae3-3d81-477e-83f9-eb4f5354286a"}, {"title": "Kadir Gecesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4e841d3f-c2ee-4048-a4f6-db524470a8d9"}, {"title": "Kadir Gecesi Sevabı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/dbb6d663-15c4-4a69-b822-f328fe1283d0"}, {"title": "Kadın Dayanışması (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/53944d6e-6811-4c4c-a9d9-0d76f6ee9fe1"}, {"title": "Kadın Dediğin (OMERZEN Productions)", "url": "https://suno.com/song/91df42c1-372e-46a5-bc53-1e00b1bbd52f"}, {"title": "Kadın Gücü (OMERZEN Productions)", "url": "https://suno.com/song/cdf8e671-53d5-4073-868f-727770ef1ac8"}, {"title": "Kadın Marşı (OMERZEN Productions)", "url": "https://suno.com/song/59990a4d-4661-43b5-aa37-b75cd99864ec"}, {"title": "Kadın Milleti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6db58951-9a23-4f67-86a8-d2109272bb3b"}, {"title": "Kadınım Ben Kadınım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5bfe9e12-c0b3-46d9-955e-f10f00cc9ef1"}, {"title": "Kadınlar ve Çocuklar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fa6848e8-ce41-4b00-a917-0d382c5cc84e"}, {"title": "Kafatasçılar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8f4cb1dc-9c1b-495a-861c-83e0fef0c853"}, {"title": "Kahve Bahane (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/990153f4-695d-4556-a04d-8f358e1d8907"}, {"title": "Kalbi Kapkara (OMERZEN Productions)", "url": "https://suno.com/song/6e22d063-af61-4343-9ca0-17ac625f77be"}, {"title": "Kalemin Feryâdı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ff0ad48c-7040-4877-ad0b-23e79fbc3ca7"}, {"title": "Kanayan Cehalet (OMERZEN Productions)", "url": "https://suno.com/song/9bd96203-3a88-4623-a672-912671889bf0"}, {"title": "Kanlı Masalar (OMERZEN Productions)", "url": "https://suno.com/song/d63c9e56-b104-4bb3-9d6e-85667f1b62fa"}, {"title": "Kanlı Moda (OMERZEN Productions)", "url": "https://suno.com/song/5e584028-c7c1-4860-af10-0266c6c624ad"}, {"title": "Kapı Aralık (OMERZEN Productions)", "url": "https://suno.com/song/2ba84aa6-1b45-4402-bddd-6f04c4e1f2c7"}, {"title": "Kapındayız Ya Rab (OMERZEN Productions)", "url": "https://suno.com/song/3f2c7cd6-db2f-4a75-ab3b-16531c59e11c"}, {"title": "Kara Kedi Serenadı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7aba0eed-28f4-41f2-9bb8-a1c4f4a2b713"}, {"title": "Kara Temmuz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a05f7a47-10b8-41fc-a0f1-bd1b365415a1"}, {"title": "Kara Toprak (ama Hintçe)", "url": "https://suno.com/song/6307741e-da8a-43b0-95b2-c6f5e96e0752"}, {"title": "Kara Toprak (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/df97fe26-8497-4e35-9294-3c9a43956388"}, {"title": "Karahoca - Kimin Babası (OMERZEN Productions)", "url": "https://suno.com/song/83a1de42-5884-4a37-9b33-b3407dbea3cd"}, {"title": "Karanlık Ay (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/08cdd9d0-989b-45b8-ab3b-54b5fe4be5a1"}, {"title": "Karaoğlan - Köy Özlemi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e32a4552-80fb-4920-9a52-614d6753206b"}, {"title": "Karaoğlan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4e9d1ca0-d9a1-4437-9401-9fc6d723f2f8"}, {"title": "Karlar Altında Bir Veda (OMERZEN Productions)", "url": "https://suno.com/song/fea8e626-e86c-48e2-bbf9-899133d1b38c"}, {"title": "Karlı Dumanlı Yollar (OMERZEN Productions)", "url": "https://suno.com/song/f4feff13-43b8-456b-b76c-9efd768eadc7"}, {"title": "Karne Günü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/51128d35-af3a-490e-9e53-77517b2daff5"}, {"title": "Karne Günü (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a2fb74a8-e27b-4000-b32a-035fd737cbe7"}, {"title": "KARPOT (Tersten Oku) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6bb67ea4-27cf-4396-8646-7fe67cc96f09"}, {"title": "Karton Kutudaki Kış (OMERZEN Productions)", "url": "https://suno.com/song/e3cace5e-55bf-4cab-9581-51d47564560b"}, {"title": "Kâşâne-i İbret (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/74d3eaa7-13c1-4413-a07c-c126498975db"}, {"title": "Kasvet-i Dijital Zindan (OMERZEN Productions)", "url": "https://suno.com/song/c56a36d7-1a8c-41a4-8725-842b4335fdde"}, {"title": "Kaybolan Türkçemiz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1f73d841-aaf2-4548-902a-ea1802caa957"}, {"title": "Kaybolan Yıllar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/35ab03b9-02de-4555-b68f-85f86e89287b"}, {"title": "Kayboldum Ben Anne (OMERZEN Productions)", "url": "https://suno.com/song/8454657f-ce4b-4e4a-b224-5b7f34e4304f"}, {"title": "Kayserili Epstein (OMERZEN Productions)", "url": "https://suno.com/song/0a74ca89-bd13-426e-8cfa-a3c2fcba66b2"}, {"title": "Keçeli - Ben Yılbaşı Kutlamam (OMERZEN Productions)", "url": "https://suno.com/song/4a93dab8-99d8-466f-befd-847333ff86e6"}, {"title": "Kedicikler (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2aafeef9-68de-44a4-9ac9-8fa5a66902b7"}, {"title": "Kedim Benim Canım Benim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/11345d1a-b7d7-4f75-a1c9-bb7a56b57082"}, {"title": "Kefal ile Doğan (OMERZEN PRoductions)", "url": "https://suno.com/song/79f102a5-8771-49d6-9d1d-77c12a710bbc"}, {"title": "Kelaynak Sezen Aksu (OMERZEN Productions)", "url": "https://suno.com/song/2a93cde6-6fcf-45df-afa3-e5a71e7ec1bc"}, {"title": "Kelime Oyunu 2 (OMERZEN Productions)", "url": "https://suno.com/song/9cb387b6-d237-440d-a2e1-b75639bada92"}, {"title": "Kelime Oyunu 2 (OMERZEN Productions)", "url": "https://suno.com/song/bcd6946f-b164-4b9d-8c2a-70ce75394803"}, {"title": "Kendime Yolculuk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ecf6d483-dabd-40f8-b7f6-d6d901ab05b2"}, {"title": "Kendine İnan (OMERZEN Productions)", "url": "https://suno.com/song/b55d0e12-7ec9-48bb-bb3e-156d45260192"}, {"title": "Kes Tıraşı, Bugün Yılbaşı! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1c11607d-5289-41c0-8df9-fafc72e52395"}, {"title": "Ketdiler.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c61f64b8-066c-4470-9c5c-120e681761cf"}, {"title": "Kibirli Kedi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/aaf76218-ee9d-43fd-b690-b04d32953658"}, {"title": "Kimse Sevmedi (OMERZEN Productions)", "url": "https://suno.com/song/d0acc8b0-e28f-4685-abf1-6a66e648618f"}, {"title": "Kimya (OMERZEN Productions)", "url": "https://suno.com/song/bd0ec03c-11ec-45ce-87cb-79c59252c658"}, {"title": "Kireç (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/71d37883-8b09-4d8a-affe-ed38ec5ca826"}, {"title": "Kıbrıs (Türk Kurttur) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3c334d73-9c58-400b-90ee-662b5ad3f265"}, {"title": "Kıbrıs Barış Harekâtı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5e3e9574-d510-4941-839e-d46b84824e42"}, {"title": "Kız Milleti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e1c9549a-2dbc-4422-8cae-f0487b77a9a8"}, {"title": "Kızılay Diss (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/76979c3d-da5c-472f-a4a5-9d78bc3b9b6b"}, {"title": "Könglim Oynadır (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1d06b32d-4704-49f7-84ec-f616430c2491"}, {"title": "Könül Quşu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/94b9a1c0-1ec3-47b8-a930-81fb7c128f65"}, {"title": "Koşun Çocuklar Koşun (OMERZEN Productions)", "url": "https://suno.com/song/5dea76c7-f0bd-41d0-a56a-69eb1939b0f5"}, {"title": "Küçük Cellatlar (OMERZEN Productions)", "url": "https://suno.com/song/b407738e-e63f-404b-884a-e57ba367888e"}, {"title": "Küçük Karınca (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/efaf390d-a102-44e4-9663-ccb2fc3204d9"}, {"title": "Kudur (OMERZEN Productions)", "url": "https://suno.com/song/15cc6d1c-a728-4363-b04e-e754e7900b17"}, {"title": "Küfr ve Dil (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/789206c6-05c0-497d-94d8-d4a207ea11d7"}, {"title": "Kul Hayri - Vardır (OMERZEN Productions)", "url": "https://suno.com/song/da0d1be1-8a08-4a90-b2f0-e2b559c50605"}, {"title": "Kumar Hırsı (OMERZEN Productions)", "url": "https://suno.com/song/5393dd2d-d6c2-4004-a8c4-044efe133154"}, {"title": "Kurbanın İmtihanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/12043058-d207-4ea3-8eca-a5a5d08aa731"}, {"title": "Kurt ile Leylek (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/34ad23d4-3954-466b-bc3c-af8c11d215b4"}, {"title": "Kurt Part 1 (OMERZEN Productions)", "url": "https://suno.com/song/eb5bcd1f-dc6d-4658-a215-7fc3b7957a65"}, {"title": "Kurt Part 2 (OMERZEN Productions)", "url": "https://suno.com/song/bb7ef524-2b24-4bb4-9608-a8b329ab5f0d"}, {"title": "Kurt Part 3 (OMERZEN Productions)", "url": "https://suno.com/song/61e90f86-fe03-4d50-b615-a4435258f3c4"}, {"title": "Kurt ve Köpek (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/96fd15ad-3fe8-4c53-afe5-31bf9185ebda"}, {"title": "Kuru Göt (OMERZEN Productions)", "url": "https://suno.com/song/fc9d58d4-a98a-4d80-b499-87799ff00545"}, {"title": "Kurucu İrade (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ae2dbaf6-8895-41ca-8cca-c4793c0075e2"}, {"title": "Kuzey Kore İlüzyonu (OMERZEN Productions)", "url": "https://suno.com/song/ad0eb07f-592a-4764-a105-f16aa8e7c600"}, {"title": "Kuzeyin Oğlu'nun Anısına (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2b58a8b5-7be7-43b8-a5e8-23e4b520f52d"}, {"title": "Kvadrobing Çılgınlığı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/995addbb-c4e4-465a-b588-bb8d56421218"}, {"title": "Lan Naeud (لن نعود) Dönmeyeceğiz! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5bd02da7-4c91-41d1-b1fa-b08b67d41b7e"}, {"title": "Laylatul Qadr (OMERZEN Productions)", "url": "https://suno.com/song/c7908d97-9acf-4f7d-85c0-e1571f61aa11"}, {"title": "Lebbeyk Ya Hüseyin (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7a72d18d-8fba-49bb-b19a-e2d85c17b725"}, {"title": "Lebbeyk Yâ Hüseyin (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f428d586-b314-4c1e-a66d-56ab38546735"}, {"title": "Leş Habercilik (OMERZEN Productions)", "url": "https://suno.com/song/9a8e5a78-b60f-4142-802a-4398181129aa"}, {"title": "Leylim Ley (ZEN Mix) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/daffa77b-6542-4b19-a5f1-8f7912f30b2a"}, {"title": "Libertad (OMERZEN Productions)", "url": "https://suno.com/song/dc6f8ff4-6451-4293-a940-0a857de9c61f"}, {"title": "Liderler (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c6d7d050-ec31-443f-b792-4238d8164b60"}, {"title": "Like Someone in Love (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b885bd52-918d-4868-a0c4-04277b7579fa"}, {"title": "Lisân-ı Türkî (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/55cace67-cc01-4a32-b1e5-d8e24a39973a"}, {"title": "Lisân-ın Son Sedâsı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1cfa0cfa-0cc3-4eae-81af-bd6536b6473e"}, {"title": "Lolita (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8cca3156-fa9a-4e9c-bdd1-9070a1385a1f"}, {"title": "Lord Jesus (OMERZEN Productions)", "url": "https://suno.com/song/c7f2e5f9-78a3-44d1-8ed4-e2a12c8c6943"}, {"title": "Lozan Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2c0c1803-e03f-4c10-bb80-aba4e91fdc4c"}, {"title": "Maaşım 22 Bin 104 Lira Efendim (OMERZEN PRODCUTIONS)", "url": "https://suno.com/song/3dbdd240-d0c1-4f2a-bc58-20079c2b4097"}, {"title": "Magic of Christmas (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5bf47182-7271-4e36-87b6-7f7236dca6b1"}, {"title": "Mahrem Kremi (OMERZEN Productions)", "url": "https://suno.com/song/ef428e49-2558-4ce4-a4a9-fc7471289251"}, {"title": "Malazgirt Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/25ff3a7d-a82c-42e7-8858-d47d6778f9c8"}, {"title": "Mali-Fatör (OMERZEN Productions)", "url": "https://suno.com/song/f219d7f9-e966-47c5-96d3-ad6a3acf4fbc"}, {"title": "Mamudo (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d261e5bd-9ad8-471f-8afc-d61ee6c1678f"}, {"title": "Market Diss (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1c873aad-5ffc-4f11-b895-4aad264e027c"}, {"title": "Masum Çocuklar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2d84bbd8-ee67-4223-b626-fc8d74a118eb"}, {"title": "May Day (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d2182b90-3700-43be-95ee-baf18664bc7a"}, {"title": "Maydanoz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c637f033-e1cd-458b-bc4d-bc27d66242df"}, {"title": "Mebusan (OMERZEN Productions)", "url": "https://suno.com/song/60d99c77-b4bb-47bc-a555-4da36fa60e3b"}, {"title": "Mebusan 2 (OMERZEN Productions)", "url": "https://suno.com/song/f1bed38b-0c78-4b30-9c99-0e9fb07fb621"}, {"title": "Meclise Giremez! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f67c0c21-97c3-4889-96a8-4c461c6b99c1"}, {"title": "Medeni (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/32d8dc61-a260-4ac0-ad32-1bb82cb2c55b"}, {"title": "Medine Medine (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d2e454af-93d1-445b-ac1d-6250a3cc5156"}, {"title": "Medyanın Yolu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3e072162-eae7-431e-bc35-fd6c736b921e"}, {"title": "Melih Kibar - Hababam Sınıfı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e57eccd5-a942-4447-9ac6-9e1f2c50765b"}, {"title": "Meltem Şaşar'ın Stand-up Şovu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1b606c22-ce9e-425f-82f1-7046ac6254a4"}, {"title": "Memleketin Ahvali Üzre (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/45cdff4e-402f-46a4-a74a-3762071ca74e"}, {"title": "Merhamet Gazeli (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7eba4e9d-c4da-4d98-bf70-6fc04b6ac255"}, {"title": "Merhem (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/24de347a-faa7-4586-a0ac-1478dfc6b874"}, {"title": "Mermer Göğüslüm (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/21752fa2-8f1a-4c92-99bf-cf95e9dd91e6"}, {"title": "Mersiye-i Özlem (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bc7600ba-e239-4658-a752-c49a796ebbb7"}, {"title": "Meşhurdur Dagim (OMERZEN Productions)", "url": "https://suno.com/song/4938be2c-ff3f-45af-8f83-4d203dfa7249"}, {"title": "Meşin Yuvarlak (OMERZEN Productons)", "url": "https://suno.com/song/6fce6d60-31ab-4293-ac07-65d14ee7c309"}, {"title": "Mesleki Çalışmalar Bitti RAP 😌 (OMERZEN Productions)", "url": "https://suno.com/song/46859fd1-ff08-4869-9126-da799db4a73d"}, {"title": "Metin Arolat - A Tribute (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/41fbd09d-4b14-478e-9a66-bc9e9a10c000"}, {"title": "Miki (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6b0e60dc-325f-4af6-bc47-c5570582796f"}, {"title": "Milli Marşımız (2024) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/576499e6-6548-4aab-ab2a-e6ce535756c4"}, {"title": "Mimarîde Zühd ve Sükûnet (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/77e7d99e-98f9-49c9-b523-de41649901a8"}, {"title": "Minik Kelebeğin Yolculuğu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/573b1552-0e36-4593-b1a8-6c28ba4797a0"}, {"title": "Miraç Gecesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a5c0e35e-24c8-4f46-8949-aba2841085d9"}, {"title": "Miraç Kandili (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/16df6c3d-2d94-4274-a236-1256e5aec05f"}, {"title": "Mış Gibi (OMERZEN Productions)", "url": "https://suno.com/song/480c03e6-88a7-4535-8142-597b45a7ed34"}, {"title": "Mola Vakti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1ade6b3f-5b8e-4a50-be39-6dbb65467ec6"}, {"title": "Monica Levinsky'nin Mavi Elbisesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/485a7a3c-7eb1-4bf3-b226-e29b5f895c13"}, {"title": "Muallimler Encümeninin Hitamı Üzre Manzume (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4f6d05b1-2db6-4f32-b35d-3798c98866f5"}, {"title": "Muazzez Abacı Tribute (OMERZEN Productions)", "url": "https://suno.com/song/48077183-ae44-4bba-b994-e675ec74417f"}, {"title": "Muazzez İlmiye Çığ Anısına (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a577eae7-29e7-4d09-9aad-f7fe591d8aaf"}, {"title": "Muhammed Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/599c2779-71e1-47d1-88ab-60a7dd6f425a"}, {"title": "Mühürlü Dudaklar (OMERZEN Productions)", "url": "https://suno.com/song/d855e886-408d-4f0d-a5d7-bcb03032e4e7"}, {"title": "Mülteci Feryadı (Rap Versiyon) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/67e154f0-293e-49d3-8bd6-7481a070d54b"}, {"title": "Müptezel (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9aaf2c76-f2bc-4657-a65c-b20bae3e6ed5"}, {"title": "Murat Şaşmaz'ın Stand-up şovu (OMERZEN PRODUCTION)", "url": "https://suno.com/song/8195b6ce-b85e-4417-ab3a-b75619f75da1"}, {"title": "Musi-Bet Cena-Bet (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5c6f7e4c-fe14-45ff-8b34-39902023e650"}, {"title": "Mustafa (OMERZEN Productions)", "url": "https://suno.com/song/eae71b80-38df-4b48-a000-dfc045212fe3"}, {"title": "Mustafa 2 (OMERZEN Productions)", "url": "https://suno.com/song/6ff50e99-aad7-4981-9248-9353a5cabc4c"}, {"title": "Mutlak Butlandır Efendim (OMERZEN Productions)", "url": "https://suno.com/song/9a8c7956-8152-465e-8b12-92f05d51bcdb"}, {"title": "Mutluluk Nedir? (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4c4dfd88-fe61-4dab-b354-09ee94bebaeb"}, {"title": "My Homeland (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/19c1bbf0-d41f-4fa2-b521-606dab16dd6d"}, {"title": "Nafi - Biz Yabgu Biz Han İdik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fbc285d0-37dc-4ee7-b599-1af2ad36ef41"}, {"title": "Nafi - Çeyrek Kala (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1cb938cf-3c12-44e2-839f-92f304b78b5f"}, {"title": "Nahide Babashli - Mənə Baxmayın Bu Ara (Cover) (OMERZEN Productions)", "url": "https://suno.com/song/2521b79f-2596-46b5-b9c5-0ddb4ef107a7"}, {"title": "Naim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ffb039d2-444f-426f-b036-382b79391766"}, {"title": "Namazda Osuran Hatun (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/734ff6dc-f514-45a8-a77b-b2383aada20f"}, {"title": "Namık Kemal'e Selam (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c5133070-f514-4f08-a315-94f7489d2e14"}, {"title": "Namus (OMERZEN Productions)", "url": "https://suno.com/song/c41674a1-6b81-459c-bfba-deb77594d97a"}, {"title": "Nâr-ı Hâzîrân! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f816e936-03fa-4456-8c3c-7317825ae358"}, {"title": "Nârin (OMERZEN PORDUCTIONS)", "url": "https://suno.com/song/1e1f7750-6644-48d1-9fb2-3937dcc128d0"}, {"title": "Narin'in Hikâyesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4d8402ab-3619-4380-9106-b86481ab46c8"}, {"title": "NATO NATO (OMERZEN Productions)", "url": "https://suno.com/song/7b1c2bee-322a-4d2a-bb3a-1d847d10ff83"}, {"title": "Ne Oldu Bize? (OMERZEN Productions)", "url": "https://suno.com/song/3d1a8acb-683d-4533-a67a-56495016d7f9"}, {"title": "Ne Olduk Şimdi? (OMERZEN Productions)", "url": "https://suno.com/song/5c6a5cb8-bdca-41fd-a945-371e46908df8"}, {"title": "Neden (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ace82206-45aa-42d1-af8b-2fdb42896229"}, {"title": "Neon Dreams (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fd8d3aa5-99f7-465e-a150-18274aac7646"}, {"title": "Neşeli Bir Bayram Sabahı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/609d0716-7b72-4eaa-bbfa-73ea1342c63b"}, {"title": "Nevruz Bayramı (OMERZEN Productions)", "url": "https://suno.com/song/d2ab98b1-d5c7-4b4a-88fd-85c17de91d86"}, {"title": "Newroz pîroz be! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/aaf5fec7-691b-468b-89d8-0b710e4f57a1"}, {"title": "Nə oldu Paşinyan? (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b492f16c-20e6-4301-bd49-687f6ed4593e"}, {"title": "Nidâ-yı Vatan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2689381e-20cb-434b-aa32-471972cf8a4b"}, {"title": "Nihan'ın Hicranı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fa6b9edd-8628-4c57-b6ce-8f25f1f83c52"}, {"title": "O Ezanlar Ki (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/52fdb2b5-4346-4e7a-8bb0-707f04c82c5d"}, {"title": "O Sen Olsan Bari (Metal Cover) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b8156b57-46a0-487c-bf41-1198d397fb60"}, {"title": "O Vekil (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6bdb7466-d5fc-4093-a909-b59e6cccd801"}, {"title": "Öğretmen Mulakatları (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8f219507-d027-4c8a-a628-7245d1c57dbb"}, {"title": "Öğretmen Mülakatları (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/49663231-0807-432a-8847-9c4a70673455"}, {"title": "Öğretmenim (Punjabi Akrostiş) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/90f54ed9-7028-4e78-b0f6-be36944160aa"}, {"title": "Öğüt (OMERZEN Productions)", "url": "https://suno.com/song/8fc27038-2040-4238-bf6d-040d4b569941"}, {"title": "Öğüt (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/60524d87-f963-4ec2-8798-389fb1b48f9f"}, {"title": "Oku! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/425b1706-d174-434c-8ee7-282a447f33f2"}, {"title": "Okul Dönemi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a98858fd-d5a3-4c49-b8cc-0cbb2fe3a6af"}, {"title": "Okul Tatil (English Version)", "url": "https://suno.com/song/3cbad798-cd5d-43f5-84bd-3381f6de096c"}, {"title": "Okula Hasret (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7fab0a0c-e02d-45e3-adcc-1ea601f31575"}, {"title": "Ol Gāzî'ye Mersiyye (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f431164b-8c11-45a5-a047-447ace42f2d0"}, {"title": "Olimpiyat Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/62045f40-7698-4764-94f4-80afa1a367b0"}, {"title": "Olmalısın (OMERZEN Productions)", "url": "https://suno.com/song/2929f7ae-541c-4972-a2ff-4a7d980659f3"}, {"title": "Olmasaydı ChatGPT (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a770797e-79e5-4426-a7e9-2e98f63b8554"}, {"title": "Ölmeden Dinleyin Canlar (OMERZEN Productions)", "url": "https://suno.com/song/15c4ca8b-09d3-4fc1-a55a-e0b5fdcd9ae3"}, {"title": "Ölmeden Ölmüşüm Ben (OMERZEN Productions)", "url": "https://suno.com/song/e4892836-0163-4185-ac62-df388a3fc741"}, {"title": "Ölü Deniz (OMERZEN Productions)", "url": "https://suno.com/song/25f9a623-85db-4083-bb7f-e18ca72a2641"}, {"title": "Ölür Sevdiğim (OMERZEN Productions)", "url": "https://suno.com/song/a3914056-9c14-4c16-900a-126dfa902dc9"}, {"title": "OMERZEN Productions Track (c5b04533)", "url": "https://suno.com/song/c5b04533-35f1-4389-8d7d-e7f0156d4948"}, {"title": "On Kasım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/66382117-46c3-436d-80d5-1260a6cd6305"}, {"title": "One Hand Clap (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c5d2f6bb-2535-4c3c-badd-e8ec2fc9a58e"}, {"title": "Original Icon (OMERZEN Productions)", "url": "https://suno.com/song/c8a04935-b121-4d3e-b2ed-0db1815e10a5"}, {"title": "Orman Kanunu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/aec28f10-17ae-4910-8158-17f7e77e2f39"}, {"title": "Ormanda İmtihan Zamanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0f692b9b-a467-4329-bb2b-c750879781e4"}, {"title": "Ortak Sınav (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/36e45533-e130-404d-a993-cfb4f66be98a"}, {"title": "Osmanlı Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8143c728-344d-4b51-bedf-00180d884acd"}, {"title": "Osmanlı Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/226ccf65-a828-47e3-bcbd-97a1ebe0eef8"}, {"title": "Osmanlı Torunu (OMERZEN Productions)", "url": "https://suno.com/song/c2a31806-6fab-4b23-b629-38bbd302f923"}, {"title": "Otagun Kara Güzi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/aba9057e-df99-4575-94b7-95bfcf0ab0e2"}, {"title": "Oy Oy Roblox Oy! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/92f247b1-0bb5-479e-b960-65a1968641b2"}, {"title": "Öz Türkçemiz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b0b1d70c-e7d9-468c-9651-2bf0bd5f9f65"}, {"title": "Özdemir Asaf'tan Lavinia (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f03e2a5f-9e67-4ec8-9d0f-b22fd7e0e0ef"}, {"title": "Özlediniz mi Beni? (OMERZEN Productions)", "url": "https://suno.com/song/cfce9e66-e31a-4aee-8227-4b103a28ab69"}, {"title": "Ozlem da Jashan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/77c95082-e5a4-4700-923d-a223f0041762"}, {"title": "Paint The Town Red (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b00d0efb-80a1-4b13-ae80-68034e7a9617"}, {"title": "Palindromik Vatan Şiirim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0aba0aeb-c303-4b7e-8d1d-c8de32cf797b"}, {"title": "Papa İlahisi (OMERZEN Productions)", "url": "https://suno.com/song/cbd12b98-d94a-440a-8202-ebc7bc93da38"}, {"title": "Papa Ka Dance Dhamaal (OMERZEN Productions)", "url": "https://suno.com/song/9584a7dc-9737-4dff-ac18-8c4b2cb42270"}, {"title": "Para Para (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/af31a8bf-4fe9-4ec2-9e20-ad18e605239f"}, {"title": "Parmaklar Pervane (OMERZEN Productions)", "url": "https://suno.com/song/f3194fdc-df97-4092-87fa-5013ee10051d"}, {"title": "Paslı Sancı (OMERZEN Productions)", "url": "https://suno.com/song/2c6d1855-5618-4b0f-89f0-9d372c405606"}, {"title": "Patron (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/150bf721-a014-444c-9087-9728d939c9a9"}, {"title": "Pazartesi Sendromu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a19e671f-c287-462e-af6c-299d6aa7ae15"}, {"title": "Piknikçilere.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/881ec92a-b8e2-42db-be00-6a182c3350af"}, {"title": "Planlı Hile (OMERZEN Productions)", "url": "https://suno.com/song/2c91471b-f3ee-4adf-94bb-43ea139aedbb"}, {"title": "Plastik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d47eeb64-8227-4e26-9e09-e8d7c64ecbc4"}, {"title": "Platonik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/64f954f6-9907-4e7a-8c26-e8b3a03bc7bd"}, {"title": "Qalx Ayağa (OMERZEN Productions)", "url": "https://suno.com/song/bb9a923b-f57c-4886-af86-21eb11f5ed97"}, {"title": "Qara Torpaq (Kara Toprak ama Azerice) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5bb571d4-7935-47a3-be3d-1331d2e56496"}, {"title": "Qayıt gəl ömrümə (OMERZEN Productions)", "url": "https://suno.com/song/e37afd71-ed4b-44db-90a5-ab789b59f562"}, {"title": "Qırım'da Qıyım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c8836066-42fe-4030-aab9-00082a562e00"}, {"title": "Qorong'u Kech (OMERZEN Productions)", "url": "https://suno.com/song/6ea23e81-b653-4bb0-8f09-aac5e792d45d"}, {"title": "Qoru Qendini (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2060decf-76ac-4043-a714-77507a54ffa6"}, {"title": "Ramazan Geldi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/89873c3e-8bf5-41ee-b1ad-a49ca7095a49"}, {"title": "Ramazan Manileri 2 (OMERZEN Productions)", "url": "https://suno.com/song/25823f48-6019-441f-a58c-24f74cc0e834"}, {"title": "Ramazan Pidesi (OMERZEN Productions)", "url": "https://suno.com/song/aa345d7c-4c5e-40e0-84f3-2051c85f4010"}, {"title": "Rap Rap İleri (OMERZEN Productions)", "url": "https://suno.com/song/aaa0bd7e-6d1c-4c85-baf5-71a886af43a3"}, {"title": "Regaib Gecesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/aee3f30c-2e9b-4a5f-9c3e-eeec25d23a8f"}, {"title": "Reset At Hayatına (OMERZEN Productions)", "url": "https://suno.com/song/3b28708e-fd51-42d7-847d-e1a408922512"}, {"title": "Roblox Yasağı: Bloklar Bloke Oldu! (OMERZEN PRODUCTION)", "url": "https://suno.com/song/b5d4eddb-3b32-4606-81b2-45788c354eac"}, {"title": "Robot Çağı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8fafb82f-54bc-40f5-b16e-b1dbb2ed5d18"}, {"title": "Robot Robot Bacaksız (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/57673606-a2eb-463b-9ec4-53c1b723d1ff"}, {"title": "ROK, Selvi ve Kehanetler (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/30527bf4-d4c9-42d5-8913-d6940e712c48"}, {"title": "Rotayı Çevirme (OMERZEN Productions)", "url": "https://suno.com/song/90f431fb-bc30-428e-8cfa-8ff46a0d9496"}, {"title": "Rûz-ı Dûşenbe (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1443a7dc-e085-477f-9864-d98d51585535"}, {"title": "Sabaha Kadar Dans (OMERZEN Productions)", "url": "https://suno.com/song/f9f8960f-c586-41ca-9472-a54edda66234"}, {"title": "Sabahattin Ali - Sırça Köşk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/47cf6e3e-28f0-40a7-834c-03fb9f66c6aa"}, {"title": "Sadece Sade (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/42dbc27d-c178-413d-b4d9-14b91eaec4ac"}, {"title": "Sadî-i Şîrâzî: Hükümdarın Yolu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d1fb8e99-9f89-4f18-8ca2-0d603f8d7eae"}, {"title": "Safahat'ın Beyaz Tozu (OMERZEN Productions)", "url": "https://suno.com/song/a8aca424-ccb3-4e54-a720-341963518a2b"}, {"title": "Sahnede Jazz (OMERZEN Productions)", "url": "https://suno.com/song/4743ecad-439c-46d6-9a3a-90ed6c877305"}, {"title": "Sahte Dünya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/83010d06-2fbc-4bc0-b663-28fcaa81ade8"}, {"title": "Sahtekâr (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b271ae8f-05a4-4821-85c6-ad7dd96ad89d"}, {"title": "Sahur Sofrası Manileri (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ef6fd823-1c78-416b-a107-3a015a959ab2"}, {"title": "Sal Gitsin (OMERZEN Productions)", "url": "https://suno.com/song/884dd8d2-7134-4ade-8ddc-f5f157f87051"}, {"title": "Sâl-i Cedîd (OMERZEN Productions)", "url": "https://suno.com/song/386bf125-b189-4ed5-83e3-b5f2557c9679"}, {"title": "Şalgam Effect (OMERZEN Productions)", "url": "https://suno.com/song/78c834a4-899d-4faa-bed2-a5ae6506ca46"}, {"title": "Salınmış Canavarlar (OMERZEN Productions)", "url": "https://suno.com/song/895a6dd9-9924-4e12-8f85-f5f69574b12b"}, {"title": "Şampiyon Türkiye (OMERZEN Productions)", "url": "https://suno.com/song/a29e1d61-57bd-48a1-8729-44be7c726b6c"}, {"title": "Sana Aldandım (OMERZEN Productions)", "url": "https://suno.com/song/473aa5a7-cf6b-4167-ada6-6d39a454e078"}, {"title": "Sana Esirim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e26acc41-f1aa-4519-9602-b7c04cba625d"}, {"title": "Sana Mühürlü (OMERZEN Productions)", "url": "https://suno.com/song/a61ac783-025e-4aeb-b926-4c6682622915"}, {"title": "Sanal Kalp Kırığım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/78e24db2-0366-4c80-be88-e0cf627b63db"}, {"title": "Sanal Pazaryeri (OMERZEN Productions)", "url": "https://suno.com/song/51315e04-7108-492c-aa83-9346be01638d"}, {"title": "Şaplakçı Dayı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1cf07a8f-988c-4b23-a582-7837b9b9af0d"}, {"title": "Sarıkamış'a (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/09c4116e-7e43-42a1-83a2-f86269b391b3"}, {"title": "Saturday (OMERZEN Productions)", "url": "https://suno.com/song/d25aa034-b7e1-4a4c-969f-29069f7b47fb"}, {"title": "Şavaş Ranttır (OMERZEN Productions)", "url": "https://suno.com/song/6efce06c-5dbd-4aa5-8480-a1f39a5ac59d"}, {"title": "Savaş ve Barış (OMERZEN Productions)", "url": "https://suno.com/song/ef5242aa-1fd6-44d4-9c9f-3e87dc145ef8"}, {"title": "Saygı Duruşu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/14f91034-d23d-4c28-8269-5433c5de2411"}, {"title": "Sayıların Savaşı (OMERZEN Productions)", "url": "https://suno.com/song/a8b038a6-fa75-4ea8-bfef-a6f91b48425d"}, {"title": "School's Out (Teacher's Turn)", "url": "https://suno.com/song/4be276b0-1bd0-48b5-964d-efb22a109dc3"}, {"title": "Şehevât (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e27df9eb-9aaf-40ed-af3c-df194c8de45c"}, {"title": "Şehit Emin Güner Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/58ac845d-dcfc-4077-8e71-d150c5849809"}, {"title": "Şehr-i Sıyam (Oruç Ayı) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ae7f9451-a5ad-431d-98ab-73a459c383ef"}, {"title": "Semicenk - They Don't Understand (Cover) (OMERZEN Productions)", "url": "https://suno.com/song/75737b2b-086d-4251-b189-3df9d4e40596"}, {"title": "Sen Benim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9474003f-df26-4217-a51f-2453c5eb7cce"}, {"title": "Sen Ki.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c1917461-295b-4b56-ade4-9fc7cb91b164"}, {"title": "Şenay - Hayat Bayram Olsa (Cover)", "url": "https://suno.com/song/d80cc4c9-3180-47a1-8ce1-3cd76329eb43"}, {"title": "Seni Gidi Şair Bozuntusu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3b636526-db04-40f6-a4af-a7483ff62cd4"}, {"title": "Senin Eserin (OMERZEN Productions)", "url": "https://suno.com/song/76b69176-466c-4510-af9d-4d6dabc01763"}, {"title": "Senin Eserinim (OMERZEN Productions)", "url": "https://suno.com/song/10888594-8ac1-46d5-bd62-0b3a47b77811"}, {"title": "Senin Olsun (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f0e42ccc-2979-4af6-88d3-98194bbae229"}, {"title": "Sensin (OMERZEN Productions)", "url": "https://suno.com/song/da51d064-5da2-4877-948a-c9132ccf494e"}, {"title": "Sensizlik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/91454f4f-5ac5-43ea-94e9-3814772e047b"}, {"title": "Şerefsizler (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fb0102c5-62df-47b0-8daa-cdb1c83c187c"}, {"title": "Şeriat-ı Menzil (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d7080daa-e724-4659-9c88-813417372c74"}, {"title": "Sev Sevil (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e5935aba-09bd-464c-b2bd-a7d72edfa620"}, {"title": "Sevdanın En Güzel Mevsimi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a618541d-e7da-4cbf-85ee-73fbb3b260ad"}, {"title": "Shànyì Zhī Guāng (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1d9841f5-b087-4fbc-afa4-600fa26982d9"}, {"title": "Shape of You (ZEN Mix)", "url": "https://suno.com/song/271e3934-19f4-4c80-a465-cc366eec0e8c"}, {"title": "Shattered Bones on the Ground (OMERZEN Productions)", "url": "https://suno.com/song/aa79ccc6-b6cd-4535-8675-ab039b86c1b3"}, {"title": "Shattered Glass (OMERZEN Productions)", "url": "https://suno.com/song/3db613af-11fe-443e-bb38-2f597ec8c01a"}, {"title": "Shiny Summer Dae (OMERZEN Productions)", "url": "https://suno.com/song/fd33414e-a1b8-4d5e-bf72-bd25286cd10b"}, {"title": "Silikon Mafyası (OMERZEN Prouctions)", "url": "https://suno.com/song/723dd30e-cb8a-4f33-9305-5be39dc48e65"}, {"title": "Silivri Soğuktur (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4fcf49f0-f25b-41a1-a46a-ba0bfd462aa3"}, {"title": "Simit 15 Lira! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4ea3603f-fd78-4f35-88ab-096652323309"}, {"title": "Simitçi Dayı (OMERZEN Productions)", "url": "https://suno.com/song/0b7c1b09-4c1d-417a-a4c8-ca354cca52fa"}, {"title": "Sivas Collab. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5d690bb1-bdad-4f2f-9bbf-b4f5cd42ddf2"}, {"title": "Sivrisinek ve Karınca (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/05608713-84e2-4cc5-88bf-8f163888bb51"}, {"title": "Six-Finger-Yahu (OMERZEN Productions)", "url": "https://suno.com/song/21cea623-d2b7-4917-983b-99f02c374cef"}, {"title": "Siyasete Vedâ (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/42e48620-431a-4f10-bff0-2911db743cdb"}, {"title": "Sıcak Dalgalar (Farsça) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6457f13b-233b-462f-a148-9fbec938114c"}, {"title": "Sıla Hasreti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3cad0ac3-99ba-4faa-be33-4617295d8017"}, {"title": "Sınırlar ve Sırlar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/187001c9-4d70-42bd-b695-3700144532ba"}, {"title": "Sırça Saray (OMERZEN Productions)", "url": "https://suno.com/song/3f3a0e89-a4d7-418b-b95a-25b42e625c55"}, {"title": "Sırr-ı Süreyya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/19abd7f8-4fb6-42d0-a5a7-02d78a77f40d"}, {"title": "Sjećanje na Osmanlije (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a965780f-bd0c-4450-8749-e6a0c1297494"}, {"title": "Snow \"Lapa Lapa\" Down (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3ba7c219-b8cd-47f8-ba44-0d82be29d0ca"}, {"title": "Şol Gönül Agında (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/59a0f243-8e07-4ea4-b8bb-d92f7763d029"}, {"title": "Şol Makinenin Aklı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/badd539a-2b2e-4c03-ae9b-d9d63066bb3f"}, {"title": "Sömestr Geldi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fbc5e477-df06-48dc-93b9-9c9bb058003e"}, {"title": "Son Maç Son Devre (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fbdfca39-2cce-45a3-a719-a9852e6d0701"}, {"title": "Son Söz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5ac9f3b7-4984-47f9-bda9-ac2ddb3336c4"}, {"title": "Son Yolculuk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/916437cd-2274-448b-96ea-162429caebb9"}, {"title": "Sorma (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/336e4bf2-bf3b-4f47-87a4-6b6f1ba6238d"}, {"title": "Sormayın (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0bbab5f8-1fdf-474f-bd65-306fd07c04ae"}, {"title": "Soul of Ramadan (OMERZEN Productions)", "url": "https://suno.com/song/6c4faddc-acc1-404b-b842-eb83c9f0b47b"}, {"title": "Söyleyin (OMERZEN Productions)", "url": "https://suno.com/song/30cfca0f-15d1-4a4f-9bea-186e9e025a98"}, {"title": "Söyleyin Padişaha (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/79915444-bd7e-4526-9c2d-08ac2f19d1d9"}, {"title": "Spirituel Kokonalar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8be8a30a-db2f-44be-ba41-88245e26c0ec"}, {"title": "Stajyer Doktor Esad (OMERZEN Productions)", "url": "https://suno.com/song/b7c5f91a-52a0-416d-bb1b-87b77b1e7dc2"}, {"title": "Street Wisdom (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/41a786e3-6ac5-4393-80a8-709e29053708"}, {"title": "Stu Phillips - Knight Rider (Cover) (OMERZEN Productions)", "url": "https://suno.com/song/fea5e97e-742d-4a00-b870-1cef95dc8bc1"}, {"title": "Subtitle Blues (OMERZEN Productions)", "url": "https://suno.com/song/de2e448d-5f16-4cba-bcb4-a9918e649aae"}, {"title": "Sultanım (OMERZEN Productions)", "url": "https://suno.com/song/885fe17a-e25e-4eb9-a400-45ccb0cc87e4"}, {"title": "Sun'î Nağmeler Zuhur Etdi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/63ea590a-8aab-41ea-80a8-172cc2aac1b2"}, {"title": "Suno Kasabı (OMERZEN Productions)", "url": "https://suno.com/song/81a9342a-39f2-4b5d-9b27-ca266009074d"}, {"title": "Suno Meselesi (OMERZEN Productions)", "url": "https://suno.com/song/b99e6607-1337-4528-86bc-bb09a77f8428"}, {"title": "Suno Track", "url": "https://suno.com/song/ab4c58d9-840f-4dc7-bec6-f73256cbc7b4"}, {"title": "Suno Vice (OMERZEN Productions)", "url": "https://suno.com/song/97bf10de-b5a1-4584-be0c-73c4e543395b"}, {"title": "Supernova (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7cee26e9-28e2-4da4-9d59-e19ec0ab6510"}, {"title": "Suriye AK Partisi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a5ef641b-c91f-4107-8b9c-159bfe840587"}, {"title": "Suz-i Matem (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bced8bc0-cc01-4082-a20f-7610be049d93"}, {"title": "Syair Negara Lara (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4b854047-c1a9-43a7-90a3-f61b49ddaa56"}, {"title": "Tabib-i Hunhâr (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8931875b-02cf-41b9-8768-44d42de70b7d"}, {"title": "Tane İşi Sebze (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6666589c-73b2-4257-9130-2cf8d731a4e3"}, {"title": "Taş Yürekler (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fb3c36fc-c048-4985-a3c3-589e903292c5"}, {"title": "Tatil Safasıdır Şimdi (OMERZEN Productions)", "url": "https://suno.com/song/2e0da98e-b057-428b-9d7e-5aa9149cef57"}, {"title": "Tek Kelimelik Şarkı?", "url": "https://suno.com/song/db033c6b-501f-40ee-88df-799d98302f79"}, {"title": "Tekno-Devran (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8437d0c2-ad6b-41c1-b92b-e73f9d4ca76d"}, {"title": "Teknofeyz Hasreti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8d0cf44b-43c8-4a44-a0a0-e584e2469ffa"}, {"title": "Tele 1 Operations (OMERZEN Productions)", "url": "https://suno.com/song/a3b60474-386b-4c67-86db-d0f91a148225"}, {"title": "Telefonname (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0338b422-e4a7-491b-a23f-77be70e04139"}, {"title": "Tembel Öğrenciye... (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/71abdf7d-1b6b-4fc2-a85c-f61b09420780"}, {"title": "Temizlik İmandandır 2. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e7c4e8fa-db39-4519-922f-4586eebcbb8d"}, {"title": "Temizlik İmandandır. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4e179aaf-2f2f-4bdb-b3f0-aeda3ef9ab56"}, {"title": "Temu: Bir Slot Makinesi (OMERZEN Productions)", "url": "https://suno.com/song/ad9d58dd-ebd6-4393-ac77-bb1f6a03b843"}, {"title": "Ten Oyunu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/52464e2b-f11b-4474-91e9-0e68d9892a2e"}, {"title": "Teşekkürler Trump (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9b5a490b-ffa6-4767-a8b6-6383d333d8a7"}, {"title": "Teslimiyet Ruhu (OMERZEN Productions)", "url": "https://suno.com/song/35b57473-32d9-494c-a99d-ec870f266483"}, {"title": "The Day Worlds Collide (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/271d242a-6041-4ef7-ad2e-62df31707c20"}, {"title": "The English Teacher in Millionaire (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8fad9c7d-943f-438c-a78a-ed20692b50ca"}, {"title": "The Hollow Fame (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bc4e81be-b7bf-42e3-8a8d-e3317bc5d902"}, {"title": "The Mystic's Tale (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ec847737-1228-42f6-8683-9f385463276d"}, {"title": "The New Regime (OMERZEN Productions)", "url": "https://suno.com/song/b9efad82-513e-4ccc-8d50-dda88384a374"}, {"title": "The Ol' Chair Love (OMERZEN Productions)", "url": "https://suno.com/song/3dfd7113-7e42-410c-b87d-0ff837553013"}, {"title": "The Shadows of MKUltra (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7735295d-1072-48e0-a905-a0e49ceceba2"}, {"title": "This Ain't Over (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b304c6e5-91e8-49b6-9f8d-836163a626d1"}, {"title": "This is the Republic (OMERZEN Productions)", "url": "https://suno.com/song/a66980e5-2c40-4937-9522-e5c2efb6eea6"}, {"title": "Tik Tak (OMERZEN Productions)", "url": "https://suno.com/song/c57d1e7d-4792-4c3c-bc98-2dd17a29bc53"}, {"title": "TikTok Devri Zamanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f50fc674-4658-44ae-8e30-193f22834372"}, {"title": "TIMBALAND x ZEN | Dön Baba (Cover)", "url": "https://suno.com/song/7539838e-c27a-44a4-8da5-40a5517e37de"}, {"title": "Tıbbiyeli Marşı (OMERZEN Productions)", "url": "https://suno.com/song/bef3ec93-a998-4a2e-a0ec-102fc8d45a1f"}, {"title": "TOGG: The Eastern Thunder (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7ed1eb59-65a4-4f1d-b04a-52ca5c490182"}, {"title": "Toprak (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d515e9cc-2c71-46d2-a9f7-00fc23f26bce"}, {"title": "Truman Show (OMERZEN PRoductions)", "url": "https://suno.com/song/37608b54-5adb-4886-94cb-a4aef8e56ceb"}, {"title": "Trump ve Kim (OMERZEN Productions)", "url": "https://suno.com/song/11b00805-c347-4517-958a-a3682fc00a3f"}, {"title": "Tuğçe Kaymakam (OMERZEN Productions)", "url": "https://suno.com/song/06952bb7-abad-44cd-b145-83fe01cde759"}, {"title": "Turabi (OMERZEN Productions)", "url": "https://suno.com/song/66ec1049-b932-477b-b559-2858da01d17b"}, {"title": "Turan'ı Kurdum (OMERZEN Productions)", "url": "https://suno.com/song/d84e3b20-46ef-4f60-866b-2ec749f0a9a8"}, {"title": "Türk Askeri (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9680577b-129f-4571-b326-94d64bd94a46"}, {"title": "Türk Benim! (OMERZEN PRODUCTONS)", "url": "https://suno.com/song/15f3b73e-f323-4138-95a9-44e1bafcde37"}, {"title": "Türk Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8e80a587-0dfd-41cd-bfa9-3579bade1c66"}, {"title": "Türk Milli Takım Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1ec2f45f-98a6-4af6-ae2f-6d7bb952ba6c"}, {"title": "Türk/men Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e8e1c91b-3f4c-402c-95aa-72ce2663e88b"}, {"title": "Türkçe Dil Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a2d20ef9-b2d1-465c-ace1-ea57df76e2cc"}, {"title": "Türkiye Uğruna (OMERZEN Productions)", "url": "https://suno.com/song/9b576e2a-0c8d-43dd-b7eb-ab7ffe67d9b1"}, {"title": "Türkiye Yüzyılı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9642086a-d825-4f5f-94b6-60e0ee5ca8fa"}, {"title": "Türkiye'den Azerbaycan'a (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/30343ae1-070f-408f-8731-c49247c9be5f"}, {"title": "Türkiye'nin Renkleri (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/df827cb4-69a1-453a-b3bb-3fc96c9510c9"}, {"title": "Türküm Ben, Gururluyum (OMERZEN Productions)", "url": "https://suno.com/song/cde0af4f-56e6-4cff-b501-27d58b6af840"}, {"title": "TUSAŞ Saldırısı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8c126200-57cd-4741-aad6-019e201c7d93"}, {"title": "UFO (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/efd1989d-8050-4e9b-a27c-d73cbba103ea"}, {"title": "Ulusun Bayramı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ae027d30-8cf6-46cb-818f-296875db5038"}, {"title": "Umrumda Değilsin (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6d2cd964-8ffa-48c8-8162-fd38d22624fc"}, {"title": "Umuda Kanat Açtım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8a4aeaa1-7a26-435c-b501-41e13fdf3576"}, {"title": "Unutulan Baba (OMERZEN Productions)", "url": "https://suno.com/song/a99c9494-64c2-483c-b5cf-50eeb18f0737"}, {"title": "Usandım (OMERZEN Productions)", "url": "https://suno.com/song/948ba1c1-713c-419d-b71f-e9eedb3f5410"}, {"title": "Usta Birand'ın Anısına.. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fb4fc27f-ac64-4d52-bc83-8bc7e3d85de9"}, {"title": "Uyan Artık (OMERZEN Productions)", "url": "https://suno.com/song/b902ec5f-42fa-47cb-8bed-4f50e66fa12c"}, {"title": "Uyan Ey Vatandaş (OMERZEN Productions)", "url": "https://suno.com/song/638d072a-6ebb-41f2-97a6-34f6e2d253bf"}, {"title": "Uyanış Marşı (OMERZEN Productions)", "url": "https://suno.com/song/4c604ebf-1321-49cc-bb42-c29c1ad54cfa"}, {"title": "Uygur Türk Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/7b1dbde1-9a20-415c-ba17-135b3f5241d3"}, {"title": "Uyku (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c0cd15c6-b618-41a1-a273-fdd21f4d5421"}, {"title": "Uyku Yok (OMERZEN Productions)", "url": "https://suno.com/song/7bd4f328-31fc-4056-939f-4756002c9262"}, {"title": "Uykuya Hasretim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0270194e-b519-4721-b423-c5e9093294e5"}, {"title": "Uyumak İstiyorum (OMERZEN Productions)", "url": "https://suno.com/song/91f4e716-67be-4633-869f-b16dbd2cad7f"}, {"title": "Uzaktan Dayı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/3b57ffc0-407d-4f0e-94aa-e266a49cd36e"}, {"title": "Uzun İnce Bir Yoldayım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/01670278-b621-419e-a7a6-c98b0c3a36df"}, {"title": "Vakt-i Ferâğ (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/45a8badd-7aaa-4694-bc2e-7f6c4d2af987"}, {"title": "Vatan Bekçileri Destanı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/96c33040-cee3-4ec6-8529-358402e780be"}, {"title": "Vatan Bizim, Sınırlar Namus (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6e7db16e-f20e-4e84-b4cb-d62fc65422de"}, {"title": "Vay Utanmaz Yaratıklar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4f6bbd46-f6ed-4fea-9cb6-8266768f4517"}, {"title": "Vazgeçmem Senden (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0aa714dd-0bfa-4a7a-bc3f-aa168976b23b"}, {"title": "Veda Vakti (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/466fdc66-3778-4341-84f9-d5b66134886e"}, {"title": "Veda-yı Mekteb (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/06e20c9c-941a-4bcb-8c57-eb8881e35952"}, {"title": "Vefasız Kumru (OMERZEN Productions)", "url": "https://suno.com/song/38c677c8-3a1d-4437-bffb-18c1cb39e296"}, {"title": "Vefasız Olsun Adın (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8f50ab06-7915-45dc-8f00-85e65c7247bc"}, {"title": "Vekilime Kaymak Lazım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1d350408-7a85-45cc-8455-732e08c4bfe1"}, {"title": "Vekilime Kaymak Lazım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5fbe8972-aa6a-413c-a41a-706a8031ebd7"}, {"title": "Vergi Alınsın (OMERZEN Productions)", "url": "https://suno.com/song/0eaec150-d7fc-4ecc-a227-78691f453c77"}, {"title": "Viva la Turquia (OMERZEN Productions)", "url": "https://suno.com/song/776f0b41-ba6b-4634-bbe9-af06b45c03a6"}, {"title": "Vurdumduymaz (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/98aa36aa-f84a-47d9-8a1c-c50ec1885dd5"}, {"title": "Weekend Escape (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/607ba298-8522-40ba-9986-2d9d0f5ef50c"}, {"title": "Whispers of Divinity (OMERZEN Prodcutions)", "url": "https://suno.com/song/0b7d3805-a1bc-4f37-b416-8eb496f3cb0d"}, {"title": "Who's on the List? (OMERZEN Productions)", "url": "https://suno.com/song/fd8c59c0-360a-4cd4-babd-5ce92cf86d41"}, {"title": "Winter's Dance (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f4588336-8fdb-4321-ba5f-e12cc17ea6e6"}, {"title": "World of Christmas (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/da935a4a-313c-4af5-9a76-c8899a469d1f"}, {"title": "Xwedê Min (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/d045e2b1-849b-4456-93f9-30d9c8e7b829"}, {"title": "Ya İnfitah! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e2ca79c4-2801-446d-ad1d-253483ddfc56"}, {"title": "Ya Rabbi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/5db8dd36-e85e-4fa9-9432-726fb06dc9de"}, {"title": "Ya Siddiq (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b7fe3f27-664d-42cc-b44f-44dc1d16242a"}, {"title": "Yaban Gülü (OMERZEN Productions)", "url": "https://suno.com/song/8f9ef9cf-9984-4bcc-99f0-17d16d78d1f3"}, {"title": "Yahudi Diasporası (OMERZEN Productions)", "url": "https://suno.com/song/dbcd3ab9-cb48-452b-a18c-ab23d0149400"}, {"title": "Yak Bi Sigara (OMERZEN Productions)", "url": "https://suno.com/song/a2f2f9ca-f3aa-4a8b-a7ff-370a04b37718"}, {"title": "Yakın Gelecekte (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/521e8ef5-6ddf-45c7-a167-2030265ddf51"}, {"title": "Yalan Diploma (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/741ae2d9-88c0-4ffd-825d-e7c5a566c36d"}, {"title": "Yalan Dünya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/61a82a89-a21a-488e-a61c-b0bb3f4f95fe"}, {"title": "Yalan Dünya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/824cef34-8870-438a-a707-d2ceb6ea7d6a"}, {"title": "Yalan Gülüşler (OMERZEN Productions)", "url": "https://suno.com/song/9a92277f-974e-44d2-b2d7-248d2c527a81"}, {"title": "Yalancı Avrad (OMERZEN Productions)", "url": "https://suno.com/song/ccd2984a-d19c-4652-8e04-bb37e051f605"}, {"title": "Yalanlar ve Gerçekler (OMERZEN Productions)", "url": "https://suno.com/song/4bde33ad-a89d-4c10-a892-0311ade111d7"}, {"title": "Yalnız Öleceğim (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4589bf86-10e7-4d9b-8d3a-acef4f7796db"}, {"title": "Yandım (OMERZEN Productions)", "url": "https://suno.com/song/b938f26b-f06e-49a6-b0ac-2bd0de990109"}, {"title": "Yangın (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c6493a60-4a11-4273-bce2-f830d31b97e5"}, {"title": "Yanlış Seçim (OMERZEN Productions)", "url": "https://suno.com/song/ca11e2e1-af7c-47df-a531-b30235b96e87"}, {"title": "Yapay İrade (OMERZEN Productions)", "url": "https://suno.com/song/f44ded5e-db1a-42d8-acdb-5190c204158e"}, {"title": "Yapay Zeka Manyakları (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/49e98474-ae37-4ef6-abc3-da6783f1f8cb"}, {"title": "Yar Diye Diye (OMERZEN Productions)", "url": "https://suno.com/song/bc619c5f-0a13-49b4-a639-e22bbf719cd9"}, {"title": "Yara Bere İçinde (OMERZEN Productions)", "url": "https://suno.com/song/be334df4-aab7-4bfe-919f-79c14253ef0e"}, {"title": "Yaradanım (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f4ec19cd-4ac8-406e-884d-245032d3c9f2"}, {"title": "Yaralarım Derin (OMERZEN Productions)", "url": "https://suno.com/song/740d50f8-cafd-4924-be52-c4071c95efcc"}, {"title": "Yaralı Gönlüm (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/de5817e7-ec0a-4d22-bc58-4ff7ec1ea5d6"}, {"title": "Yaranamadım (OMERZEN Productions)", "url": "https://suno.com/song/bb89718b-3230-4711-b7c5-8fb183492fcb"}, {"title": "Yarın Cumhuriyet'i İlan Edeceğiz. (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/54a9cf39-5c3e-41ac-9177-12a6d69db9d5"}, {"title": "Yarınlar Bizim Ellerimizde (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4bcbfa87-0bad-4da0-baeb-416c6e019e98"}, {"title": "Yarıyıl Tatili (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/446a2399-0dcf-48f4-893d-a965081a5aac"}, {"title": "Yaşasın Cumhuriyet! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/15fcc0d7-f244-4ad9-a522-2c37f3e7c8b5"}, {"title": "Yaz Geldi Ey Şakirdan! (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/11e0c014-3d4f-4c3b-b06a-a9c6f215eadd"}, {"title": "Yazu Güneşisu (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/30b08c40-d7dc-4fda-a369-0066af4beb3a"}, {"title": "Yel Esmiyor (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/de7d8d0e-949e-4160-a352-89511da139bc"}, {"title": "Yeni Dil Devrimi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/b4b4ab02-0fa5-4f17-88a6-8e380be0b829"}, {"title": "Yeni Dünya Düzeni (OMERZEN Productions)", "url": "https://suno.com/song/4a1dc29d-dacf-4171-bb1d-7a536cbc8d92"}, {"title": "Yeni İl (OMERZEN Productions)", "url": "https://suno.com/song/4551eaf1-6bf7-43b9-9776-2fb09646200e"}, {"title": "Yeni Yıl (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cc1fc2c5-5c7d-41fb-9802-10ca1354f758"}, {"title": "Yeni Yıla Girerken (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/1bb8d7d7-9d78-4e49-957d-bf7c0ae6b555"}, {"title": "Yeni Yıla Girerken (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/40619e1d-0e4b-4dd2-aef3-bfe4babd5b0c"}, {"title": "Yenidoğan Çetesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bf473bff-5be8-42c9-9202-bad33fd096e1"}, {"title": "Yer Yerinden Oynayacak (OMERZEN Productions)", "url": "https://suno.com/song/cb5c1e1a-208c-4117-a3db-5315607cf93b"}, {"title": "Yerli Malı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/8510b1ad-e0c3-482b-8604-f9fa4fc18637"}, {"title": "Yerli Malı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e046f493-7e0b-40a6-bccd-289d45528ce5"}, {"title": "Yeter Artık (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/fb9d8dcf-3501-4069-b720-7636dbee3c82"}, {"title": "Yine Vatan Yine Vatan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9ef41f3e-b28a-43ce-8f6c-ceb329c09c0d"}, {"title": "Yitik Pusula (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/e12912b5-d64d-4c89-93c1-96062b211817"}, {"title": "Yitip Giden Hayaller (OMEREN PRODUCTIONS)", "url": "https://suno.com/song/81cadf76-dd92-4d30-a6b9-71ab5ee61bac"}, {"title": "Yıkılış (OMERZEN Productions)", "url": "https://suno.com/song/270e58e5-abb7-4b24-9d22-e09fd5f5675a"}, {"title": "YKS (OMERZEN Productions)", "url": "https://suno.com/song/b096fee8-6c8a-4e7e-a097-21e149afe291"}, {"title": "Yorma Məni (OMERZEN Productions)", "url": "https://suno.com/song/bd5dd719-4b33-47e0-a38e-5e32da80ecb2"}, {"title": "Yusuf Uyu Remix", "url": "https://suno.com/song/070ec8b0-5f66-4195-9946-e708c98b4a3a"}, {"title": "Yusuf Uyu Remix", "url": "https://suno.com/song/eb2a3028-e1ab-4171-9789-f08e3f01b3a4"}, {"title": "Yusufçuk (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/4959f77b-1bd9-466e-9693-c1747903099f"}, {"title": "Z Kuşağı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/dfeb7932-d75b-4f37-88e7-9ae59339e787"}, {"title": "Z(engin) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/018edcee-4074-4941-9039-ebcf4698561a"}, {"title": "Zaferin Gür Sesi (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9bfb7308-39c1-4ced-9bcf-24daaa65cc1d"}, {"title": "Zalimlerin Defteri (OMERZEN Productions)", "url": "https://suno.com/song/3e976429-ce77-4846-8bb5-e6c1f31a1a3c"}, {"title": "Zama Da Turk Dostano (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/051b055f-76ba-4373-af14-011f99a57e5f"}, {"title": "Zehir (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/ce328f3f-0166-4465-9d77-c84670b363a9"}, {"title": "Zehir Zıkkım (OMERZEN Productions)", "url": "https://suno.com/song/fb622f94-8923-4ff2-9fd5-3dffc9a6a883"}, {"title": "Zehirli Bal (OMERZEN Productions)", "url": "https://suno.com/song/f2ed11b5-a5bc-4ee6-985e-26f355caf688"}, {"title": "Zehirli Gıdalar (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/c30a36d2-0c74-45a4-b03b-101dd4f725ab"}, {"title": "Zekâ-yı Sun'î (OMERZEN Productions)", "url": "https://suno.com/song/ceac3dee-efd3-41ff-8137-5eab90452bf1"}, {"title": "Zelzele (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/0a2ce956-da45-4cc6-bf3b-2a87c7a3e127"}, {"title": "ZEN Meditasyon (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/6212347d-1892-4148-b287-47aa36e25456"}, {"title": "ZEN Meditasyon 2 (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/cf0822d2-7ddc-4008-a12f-c921d28b9ec9"}, {"title": "Zengin Olanlar (OMERZEN PRODUCTIONS", "url": "https://suno.com/song/d3935998-6efb-4f0f-9251-addd0dac7388"}, {"title": "Zəfər Marşı (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/06743163-b9c4-428e-a636-2b7b535e1f74"}, {"title": "Zifiri Aralık", "url": "https://suno.com/song/bd3a5bed-0a3b-44fb-960d-f7cf1cfd8676"}, {"title": "Zil Yeniden Çalıyor (OMERZEN Productions)", "url": "https://suno.com/song/8c27919b-18d3-4796-a189-62e9cd1fd392"}, {"title": "Zindanda Sürgün (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9d2692df-f2ba-4245-bc8f-2e852249f817"}, {"title": "Ziya Gökalp - Ala Geyik (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bd44f558-56bf-41ee-95b5-7cb5e92f2c54"}, {"title": "Ziya Gökalp - Lisan (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/f26d4b47-2f22-4249-a796-946964c0de77"}, {"title": "Ziya Gökalp'in İzinde (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/31f8556a-a76a-4b5d-844c-31d2a13159af"}, {"title": "Ziya Paşa - 8. Bölüm (1870) (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/a9e1eab3-c0b5-4d09-873b-25caa226a1e0"}, {"title": "Zorba", "url": "https://suno.com/song/50c99317-f8f9-4710-b029-8402eb6847f5"}, {"title": "Zorba", "url": "https://suno.com/song/eceb07e8-5090-4a8f-a659-a1c592d9d6b3"}, {"title": "Zorba (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/9b7222a8-0d63-457a-ae09-cca00decbcce"}, {"title": "Zübükler (OMERZEN Productions)", "url": "https://suno.com/song/0c534483-e225-48b2-b630-7b08799ee2eb"}, {"title": "Zübükler Instrumental (OMERZEN Productions)", "url": "https://suno.com/song/bfef191b-25d9-431d-9dca-bcbec8ce0b7f"}, {"title": "Zübükler Instrumental 2 (OMERZEN Productions)", "url": "https://suno.com/song/488da280-7133-4ff8-9a0f-45d03aef3b0c"}, {"title": "Züht-ü Riya (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/db133e53-59e4-4c6e-beca-830bea399984"}, {"title": "Zulm versus Adl (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/dc73de5b-3b0f-4fa3-9915-ee904483fd79"}, {"title": "Zulüm (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/2f7da2a9-fb03-4b8e-93b2-bd84f8ec6604"}, {"title": "Петок Радост (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/bf810270-bfa3-4b3c-ac7b-c9c3cc0e4d96"}, {"title": "Турецкая Гордость: TOGG (OMERZEN PRODUCTIONS)", "url": "https://suno.com/song/555f57d0-2d37-4fe7-be77-c3c9089cbc43"}, {"title": "عربدا غاز پدال", "url": "https://suno.com/song/d35fd842-e191-4a3d-8f8d-b427930a1ae8"}, {"title": "歡迎來到土耳其。", "url": "https://suno.com/song/c2377ef4-7737-4aa3-b2c4-3d1846d48234"}];
+
+        // Variables
+        let currentTrackIndex = -1;
+        let repeatSingle = false;
+        let autoNext = true;
+        let isShuffleActive = true;
+        let lastPlayedIndex = -1;
+        let immersiveTimeout = null;
+        let isAudioMode = false; 
+
+        // Touch gesture & Drag physics variables
+        let isDraggingCard = false;
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let currentDragX = 0;
+        let currentDragY = 0;
+
+        // Elements
+        const appContainer = document.getElementById('appContainer');
+        const navItems = document.querySelectorAll('.nav-item');
+        const pages = document.querySelectorAll('.page');
+        const headerTitle = document.getElementById('headerTitle');
+        const searchContainer = document.getElementById('searchContainer');
+        const searchTrigger = document.getElementById('searchTrigger');
+        const selectedLabel = document.getElementById('selectedLabel');
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        const videoPreview = document.getElementById('videoPreview');
+        const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+        const nowPlayingTitleContainer = document.getElementById('nowPlayingTitleContainer');
+        const nowPlayingUrl = document.getElementById('nowPlayingUrl');
+        
+        // Control buttons
+        const playBtn = document.getElementById('playBtn');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const repeatSingleBtn = document.getElementById('repeatSingleBtn');
+        const repeatSingleLabel = document.getElementById('repeatSingleLabel');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        const shuffleLabel = document.getElementById('shuffleLabel');
+        const autoNextBtn = document.getElementById('autoNextBtn');
+        const autoNextLabel = document.getElementById('autoNextLabel');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+        // Mode Switcher Elements
+        const toggleVideoTab = document.getElementById('toggleVideoTab');
+        const toggleAudioTab = document.getElementById('toggleAudioTab');
+        
+        // Spotify UI Elements
+        const spotifyCardWrapper = document.getElementById('spotifyCardWrapper');
+        const spotifyCoverCard = document.getElementById('spotifyCoverCard');
+        const spotifyCoverImage = document.getElementById('spotifyCoverImage');
+        const defaultMusicIcon = document.getElementById('defaultMusicIcon');
+        const waveform = document.getElementById('waveform');
+        const lyricsOverlay = document.getElementById('lyricsOverlay');
+        const lyricsText = document.getElementById('lyricsText');
+        const copyLyricsBtn = document.getElementById('copyLyricsBtn');
+        const closeLyricsBtn = document.getElementById('closeLyricsBtn');
+        const audioProgress = document.getElementById('audioProgress');
+        const currentTime = document.getElementById('currentTime');
+        const totalDuration = document.getElementById('totalDuration');
+
+        // Initialize Catalog size
+        document.getElementById('catalogSize').textContent = `${MUSIC_DATABASE.length} Şarkı`;
+
+        // Render Waveform bars inside card
+        const waveBarsCount = 20;
+        for (let i = 0; i < waveBarsCount; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'waveform-bar';
+            waveform.appendChild(bar);
+        }
+
+        // Load mode setting from localStorage
+        const storedAudioMode = localStorage.getItem('suno_audio_mode_active');
+        if (storedAudioMode === 'true') {
+            setPlayMode(true);
+        } else {
+            setPlayMode(false);
+        }
+
+        // Load recent song from localStorage
+        const storedRecent = localStorage.getItem('suno_recent_track');
+        if (storedRecent) {
+            try {
+                const idx = parseInt(storedRecent);
+                if (idx >= 0 && idx < MUSIC_DATABASE.length) {
+                    lastPlayedIndex = idx;
+                    recentSongTitle.textContent = MUSIC_DATABASE[idx].title;
+                }
+            } catch(e) {}
+        }
+
+        // ===== Fullscreen Management =====
+        document.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                triggerFullscreen();
+            }
+        });
+
+        fullscreenBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleFullscreen();
+        });
+
+        function triggerFullscreen() {
+            if (!document.fullscreenElement) {
+                appContainer.requestFullscreen().catch(err => {
+                    console.log("Fullscreen request rejected:", err.message);
+                });
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                appContainer.requestFullscreen().catch(err => console.log(err));
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // ===== Switch Play Mode (Video / Audio) =====
+        toggleVideoTab.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPlayMode(false);
+        });
+
+        toggleAudioTab.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPlayMode(true);
+        });
+
+        function setPlayMode(audioActive) {
+            isAudioMode = audioActive;
+            localStorage.setItem('suno_audio_mode_active', audioActive);
+
+            if (audioActive) {
+                appContainer.classList.add('audio-mode-active');
+                toggleAudioTab.classList.add('active');
+                toggleVideoTab.classList.remove('active');
+                headerTitle.textContent = "ZEN Müzik Player";
+                // Reset screen immersive timeout in audio mode
+                appContainer.classList.remove('immersive');
+                clearTimeout(immersiveTimeout);
+            } else {
+                appContainer.classList.remove('audio-mode-active');
+                toggleVideoTab.classList.add('active');
+                toggleAudioTab.classList.remove('active');
+                headerTitle.textContent = "ZEN Video Player";
+            }
+
+            if (currentTrackIndex !== -1) {
+                const isCurrentlyPlaying = !videoPreview.paused;
+                const time = videoPreview.currentTime;
+                
+                const track = MUSIC_DATABASE[currentTrackIndex];
+                const newUrl = convertToCdn(track.url);
+                
+                videoPreview.src = newUrl;
+                videoPreview.load();
+                videoPreview.currentTime = time;
+                if (isCurrentlyPlaying) {
+                    videoPreview.play().catch(e => console.log(e));
+                }
+            }
+        }
+
+        // ===== Immersive / Screen Saver Mode Logic =====
+        function resetImmersiveTimer() {
+            // ONLY trigger immersive screensaver mode in Video Mode!
+            if (isAudioMode) {
+                appContainer.classList.remove('immersive');
+                clearTimeout(immersiveTimeout);
+                return;
+            }
+
+            appContainer.classList.remove('immersive');
+            clearTimeout(immersiveTimeout);
+            
+            if (!videoPreview.paused) {
+                immersiveTimeout = setTimeout(() => {
+                    appContainer.classList.add('immersive');
+                }, 2000); 
+            }
+        }
+
+        ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(evt => {
+            appContainer.addEventListener(evt, resetImmersiveTimer);
+        });
+
+        // Waveform Real-time animation loop
+        let waveInterval = null;
+        function startWaveformAnimation() {
+            if (waveInterval) clearInterval(waveInterval);
+            waveInterval = setInterval(() => {
+                if (!videoPreview.paused) {
+                    document.querySelectorAll('.waveform-bar').forEach(bar => {
+                        const randomHeight = Math.floor(Math.random() * 38) + 6;
+                        bar.style.height = randomHeight + 'px';
+                    });
+                }
+            }, 120);
+        }
+
+        function stopWaveformAnimation() {
+            if (waveInterval) clearInterval(waveInterval);
+            document.querySelectorAll('.waveform-bar').forEach(bar => {
+                bar.style.height = '4px';
+            });
+        }
+
+        videoPreview.addEventListener('play', () => {
+            resetImmersiveTimer();
+            playIcon.style.display = "none";
+            pauseIcon.style.display = "block";
+            startWaveformAnimation();
+        });
+
+        videoPreview.addEventListener('pause', () => {
+            if (!isAudioMode) {
+                appContainer.classList.remove('immersive');
+            }
+            clearTimeout(immersiveTimeout);
+            playIcon.style.display = "block";
+            pauseIcon.style.display = "none";
+            stopWaveformAnimation();
+        });
+
+        // ===== Navigation =====
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                navItems.forEach(i => i.classList.remove('active'));
+                pages.forEach(p => p.classList.remove('active'));
+
+                item.classList.add('active');
+                const target = item.getAttribute('data-target');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+
+        // ===== Swipe & Tinder-style Card Physics Gestures =====
+        let hasDragged = false;
+
+        // Toggle view between Cover and Lyrics inside the Spotify Card
+        spotifyCoverCard.addEventListener('click', (e) => {
+            // Prevent close toggle if clicking copy lyrics button
+            if (e.target.id === 'copyLyricsBtn') {
+                return;
+            }
+            if (hasDragged) {
+                hasDragged = false;
+                return; // Ignore toggle if they were dragging/swiping
+            }
+            if (lyricsOverlay.style.display === 'flex') {
+                lyricsOverlay.style.display = 'none';
+            } else {
+                lyricsOverlay.style.display = 'flex';
+                lyricsOverlay.scrollTop = 0;
+            }
+        });
+
+        // Copy Lyrics button action
+        copyLyricsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const text = lyricsText.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Şarkı sözleri kopyalandı!");
+            }).catch(() => {
+                // Fallback copy using textarea
+                const el = document.createElement('textarea');
+                el.value = text;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                showToast("Şarkı sözleri kopyalandı!");
+            });
+        });
+
+        // Close Lyrics button action
+        closeLyricsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            lyricsOverlay.style.display = 'none';
+        });
+
+        spotifyCardWrapper.addEventListener('touchstart', (e) => {
+            // Block tinder dragging completely if lyrics overlay is currently open
+            if (lyricsOverlay.style.display === 'flex') {
+                isDraggingCard = false;
+                return;
+            }
+            isDraggingCard = true;
+            hasDragged = false;
+            swipeStartX = e.touches[0].clientX;
+            swipeStartY = e.touches[0].clientY;
+            currentDragX = 0;
+            currentDragY = 0;
+            spotifyCoverCard.style.transition = 'none';
+        }, { passive: true });
+
+        spotifyCardWrapper.addEventListener('touchmove', (e) => {
+            if (!isDraggingCard) return;
+            currentDragX = e.touches[0].clientX - swipeStartX;
+            currentDragY = e.touches[0].clientY - swipeStartY;
+
+            if (Math.abs(currentDragX) > 10 || Math.abs(currentDragY) > 10) {
+                hasDragged = true;
+            }
+
+            // Apply tinder style card transform rotation & translation
+            const rotateDeg = currentDragX / 12;
+            spotifyCoverCard.style.transform = `translateX(${currentDragX}px) translateY(${currentDragY * 0.2}px) rotate(${rotateDeg}deg)`;
+        }, { passive: true });
+
+        spotifyCardWrapper.addEventListener('touchend', () => {
+            if (!isDraggingCard) return;
+            isDraggingCard = false;
+            
+            spotifyCoverCard.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+
+            // Swipe threshold check (require deliberate 140px swipe)
+            if (Math.abs(currentDragX) > 140) {
+                // Swipe Left -> next track
+                if (currentDragX < 0) {
+                    spotifyCoverCard.style.transform = 'translateX(-500px) rotate(-30deg)';
+                    setTimeout(() => {
+                        playNextTrack();
+                        resetCardPosition();
+                    }, 200);
+                } else {
+                    // Swipe Right -> prev track
+                    spotifyCoverCard.style.transform = 'translateX(500px) rotate(30deg)';
+                    setTimeout(() => {
+                        if (isShuffleActive) {
+                            playRandom();
+                        } else {
+                            if (currentTrackIndex > 0) {
+                                playTrack(currentTrackIndex - 1);
+                            } else {
+                                playTrack(MUSIC_DATABASE.length - 1);
+                            }
+                        }
+                        resetCardPosition();
+                    }, 200);
+                }
+            } else {
+                // Reset to center
+                spotifyCoverCard.style.transform = 'translateX(0) translateY(0) rotate(0)';
+            }
+        });
+
+        function resetCardPosition() {
+            spotifyCoverCard.style.transition = 'none';
+            spotifyCoverCard.style.transform = 'translateX(0) translateY(0) rotate(0)';
+        }
+
+        // ===== Search / Combobox Dropdown logic =====
+        searchTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            searchContainer.classList.toggle('open');
+            if (searchContainer.classList.contains('open')) {
+                searchInput.focus();
+                renderResults(searchInput.value);
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchContainer.contains(e.target)) {
+                searchContainer.classList.remove('open');
+            }
+        });
+
+        searchInput.addEventListener('input', () => {
+            renderResults(searchInput.value);
+        });
+
+        function renderResults(filterText = "") {
+            searchResults.innerHTML = "";
+            const lowerFilter = filterText.toLowerCase().trim();
+            let matches = [];
+
+            for (let i = 0; i < MUSIC_DATABASE.length; i++) {
+                const title = MUSIC_DATABASE[i].title;
+                if (title.toLowerCase().includes(lowerFilter)) {
+                    matches.push({ index: i, item: MUSIC_DATABASE[i] });
+                }
+            }
+
+            const displayLimit = matches.length;
+            
+            if (matches.length === 0) {
+                searchResults.innerHTML = `<div class="no-results">Eşleşen parça bulunamadı</div>`;
+                return;
+            }
+
+            for (let i = 0; i < displayLimit; i++) {
+                const m = matches[i];
+                const div = document.createElement('div');
+                div.className = "search-item";
+                if (m.index === currentTrackIndex) div.className += " selected";
+                div.textContent = m.item.title;
+                div.addEventListener('click', () => {
+                    playTrack(m.index);
+                    searchContainer.classList.remove('open');
+                });
+                searchResults.appendChild(div);
+            }
+        }
+
+        // ===== Toast System =====
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // ===== Suno URL → CDN MP3/MP4 =====
+        function convertToCdn(url) {
+            const match = url.match(/suno\.com\/song\/([a-f0-9\-]{36})/i);
+            if (match) {
+                const ext = isAudioMode ? 'mp3' : 'mp4';
+                return `https://cdn1.suno.ai/${match[1]}.${ext}`;
+            }
+            return url;
+        }
+
+        // Check if text is overflowing and apply scrolling marquee class
+        function checkTitleMarquee() {
+            nowPlayingTitle.classList.remove('marquee');
+            nowPlayingTitle.style.animationDuration = '';
+            
+            if (nowPlayingTitle.scrollWidth > nowPlayingTitleContainer.clientWidth) {
+                nowPlayingTitle.classList.add('marquee');
+                const duration = Math.max(8, nowPlayingTitle.scrollWidth / 35);
+                nowPlayingTitle.style.animationDuration = duration + 's';
+            }
+        }
+
+        // ===== Time formatting for player =====
+        function formatTime(secs) {
+            if (isNaN(secs)) return "0:00";
+            const mins = Math.floor(secs / 60);
+            const remainingSecs = Math.floor(secs % 60);
+            return `${mins}:${remainingSecs < 10 ? '0' : ''}${remainingSecs}`;
+        }
+
+        // Track media timeline and update Spotify Seekbar
+        videoPreview.addEventListener('timeupdate', () => {
+            if (videoPreview.duration) {
+                const pct = (videoPreview.currentTime / videoPreview.duration) * 100;
+                audioProgress.value = pct;
+                currentTime.textContent = formatTime(videoPreview.currentTime);
+            }
+        });
+
+        videoPreview.addEventListener('loadedmetadata', () => {
+            totalDuration.textContent = formatTime(videoPreview.duration);
+        });
+
+        // Seek timeline when user slides the progress slider
+        audioProgress.addEventListener('input', () => {
+            if (videoPreview.duration) {
+                const seekTime = (audioProgress.value / 100) * videoPreview.duration;
+                videoPreview.currentTime = seekTime;
+            }
+        });
+
+        // ===== Suno Metadata Scraper via Local Server Proxy & Double Fallback =====
+        async function fetchSunoMetadata(uuid) {
+            // Reset lyrics view & images
+            lyricsText.textContent = "Sözler yükleniyor...";
+            lyricsOverlay.style.display = 'none'; // Hide lyrics initially
+            spotifyCoverImage.style.display = 'none';
+            spotifyCoverImage.src = '';
+            defaultMusicIcon.style.display = 'inline';
+
+            // Double fallback urls for direct image fetch
+            const imgFallback1 = `https://cdn2.suno.ai/image_${uuid}.jpeg`;
+            const imgFallback2 = `https://cdn1.suno.ai/image_${uuid}.png`;
+            const imgFallback3 = `https://cdn2.suno.ai/image_large_${uuid}.jpeg`;
+
+            let isImageLoaded = false;
+
+            // Trigger fallback image load asynchronously
+            const img = new Image();
+            img.src = imgFallback1;
+            img.onload = () => {
+                if (!isImageLoaded) {
+                    spotifyCoverImage.src = imgFallback1;
+                    spotifyCoverImage.style.display = 'block';
+                    defaultMusicIcon.style.display = 'none';
+                    isImageLoaded = true;
+                }
+            };
+            img.onerror = () => {
+                const img2 = new Image();
+                img2.src = imgFallback2;
+                img2.onload = () => {
+                    if (!isImageLoaded) {
+                        spotifyCoverImage.src = imgFallback2;
+                        spotifyCoverImage.style.display = 'block';
+                        defaultMusicIcon.style.display = 'none';
+                        isImageLoaded = true;
+                    }
+                };
+                img2.onerror = () => {
+                    const img3 = new Image();
+                    img3.src = imgFallback3;
+                    img3.onload = () => {
+                        if (!isImageLoaded) {
+                            spotifyCoverImage.src = imgFallback3;
+                            spotifyCoverImage.style.display = 'block';
+                            defaultMusicIcon.style.display = 'none';
+                            isImageLoaded = true;
+                        }
+                    };
+                };
+            };
+
+            // Attempt to query the local proxy server for lyrics and metadata
+            try {
+                const localApiUrl = `/api/suno-metadata?uuid=${uuid}`;
+                const response = await fetch(localApiUrl);
+                
+                if (!response.ok) throw new Error("Local proxy failed");
+                const data = await response.json();
+                
+                if (data && data.clip) {
+                    const clip = data.clip;
+                    
+                    // 1. Get lyrics/prompt
+                    if (clip.metadata && clip.metadata.prompt) {
+                        lyricsText.textContent = clip.metadata.prompt;
+                    } else if (clip.metadata && clip.metadata.lyrics) {
+                        lyricsText.textContent = clip.metadata.lyrics;
+                    } else {
+                        lyricsText.textContent = "Bu şarkı için söz bulunamadı.";
+                    }
+
+                    // 2. Set actual scraper cover image if fallback hasn't finished
+                    if (clip.image_url && !isImageLoaded) {
+                        spotifyCoverImage.src = clip.image_url;
+                        spotifyCoverImage.style.display = 'block';
+                        defaultMusicIcon.style.display = 'none';
+                        isImageLoaded = true;
+                    } else if (clip.image_large_url && !isImageLoaded) {
+                        spotifyCoverImage.src = clip.image_large_url;
+                        spotifyCoverImage.style.display = 'block';
+                        defaultMusicIcon.style.display = 'none';
+                        isImageLoaded = true;
+                    }
+                } else {
+                    lyricsText.textContent = "Çevrimdışı Mod: Şarkı sözü bulunamadı.";
+                }
+            } catch(e) {
+                console.log("Local metadata proxy failed, falling back to static prompt:", e);
+                lyricsText.textContent = "Sözler bu şarkı için çevrimdışı veya yüklenemedi.\n(Sözleri çekmek için server.py çalışıyor olmalıdır.)";
+            }
+        }
+
+        // ===== Audio / Video Player Actions =====
+        function playTrack(index) {
+            if (index < 0 || index >= MUSIC_DATABASE.length) return;
+            currentTrackIndex = index;
+            lastPlayedIndex = index;
+
+            const track = MUSIC_DATABASE[index];
+            const cdnUrl = convertToCdn(track.url);
+
+            const match = track.url.match(/suno\.com\/song\/([a-f0-9\-]{36})/i);
+            if (match) {
+                const uuid = match[1].toLowerCase();
+                // Scrape Cover art & lyrics dynamically in background!
+                fetchSunoMetadata(uuid);
+            }
+
+            // Update UI metadata
+            selectedLabel.textContent = track.title;
+            nowPlayingTitle.textContent = track.title;
+            
+            nowPlayingUrl.href = track.url;
+            nowPlayingUrl.style.display = "inline-flex";
+            recentSongTitle.textContent = track.title;
+            
+            // Save state
+            localStorage.setItem('suno_recent_track', index);
+
+            // Check marquee
+            checkTitleMarquee();
+
+            // Load Media source
+            videoPreview.src = cdnUrl;
+            videoPreview.load();
+            videoPreview.play().then(() => {
+                playIcon.style.display = "none";
+                pauseIcon.style.display = "block";
+            }).catch(e => {
+                console.log("Auto play prevented", e);
+            });
+
+            // Navigate to Player Page Tab
+            document.getElementById('playerTab').click();
+            showToast("Oynatılıyor: " + track.title);
+        }
+
+        // Play/Pause button
+        playBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentTrackIndex === -1 && MUSIC_DATABASE.length > 0) {
+                playTrack(lastPlayedIndex !== -1 ? lastPlayedIndex : 0);
+                return;
+            }
+            if (videoPreview.paused) {
+                videoPreview.play();
+            } else {
+                videoPreview.pause();
+            }
+        });
+
+        // Navigation controls
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isShuffleActive) {
+                playRandom();
+            } else {
+                if (currentTrackIndex > 0) {
+                    playTrack(currentTrackIndex - 1);
+                } else {
+                    playTrack(MUSIC_DATABASE.length - 1);
+                }
+            }
+        });
+
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            playNextTrack();
+        });
+
+        function playNextTrack() {
+            if (isShuffleActive) {
+                playRandom();
+            } else {
+                if (currentTrackIndex < MUSIC_DATABASE.length - 1) {
+                    playTrack(currentTrackIndex + 1);
+                } else {
+                    playTrack(0); // Loop to start
+                }
+            }
+        }
+
+        // Repeat Single
+        repeatSingleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            repeatSingle = !repeatSingle;
+            repeatSingleLabel.textContent = repeatSingle ? "AÇIK" : "KAPALI";
+            repeatSingleBtn.classList.toggle('active', repeatSingle);
+            showToast(repeatSingle ? "Tekli Tekrar Açık" : "Tekli Tekrar Kapalı");
+        });
+
+        // Shuffle Play
+        shuffleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            isShuffleActive = !isShuffleActive;
+            shuffleLabel.textContent = isShuffleActive ? "AÇIK" : "KAPALI";
+            shuffleBtn.classList.toggle('active', isShuffleActive);
+            showToast(isShuffleActive ? "Karışık Çalma Açık" : "Karışık Çalma Kapalı");
+        });
+
+        // Auto Next (Queue list)
+        autoNextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            autoNext = !autoNext;
+            autoNextLabel.textContent = autoNext ? "AÇIK" : "KAPALI";
+            autoNextBtn.classList.toggle('active', autoNext);
+            showToast(autoNext ? "Otomatik Geçiş Açık" : "Otomatik Geçiş Kapalı");
+        });
+
+        // Handle video end
+        videoPreview.addEventListener('ended', () => {
+            if (repeatSingle) {
+                videoPreview.currentTime = 0;
+                videoPreview.play();
+            } else if (autoNext) {
+                playNextTrack();
+            }
+        });
+
+        // Download Action
+        downloadBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!videoPreview.src) {
+                showToast("İndirilecek parça yok.");
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = videoPreview.src;
+            const trackName = currentTrackIndex !== -1 ? MUSIC_DATABASE[currentTrackIndex].title : "suno_video";
+            
+            // Correct extension depending on playing mode
+            const ext = isAudioMode ? 'mp3' : 'mp4';
+            const filename = `${trackName.replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ\s\-]/g, '')}.${ext}`;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast("İndirme başlatıldı!");
+        });
+
+        // Copy Link Action
+        copyLinkBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentTrackIndex === -1) {
+                showToast("Kopyalanacak link yok.");
+                return;
+            }
+            const link = MUSIC_DATABASE[currentTrackIndex].url;
+            navigator.clipboard.writeText(link).then(() => {
+                showToast("Suno linki kopyalandı!");
+            }).catch(() => {
+                const input = document.createElement('input');
+                input.value = link;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                input.remove();
+                showToast("Suno linki kopyalandı!");
+            });
+        });
+
+        // ===== Dashboard Card actions =====
+        cardRandom.addEventListener('click', () => {
+            playRandom();
+        });
+
+        randomPlayLink.addEventListener('click', () => {
+            playRandom();
+        });
+
+        function playRandom() {
+            if (MUSIC_DATABASE.length === 0) return;
+            const randIndex = Math.floor(Math.random() * MUSIC_DATABASE.length);
+            playTrack(randIndex);
+        }
+
+        cardRecent.addEventListener('click', () => {
+            if (lastPlayedIndex !== -1) {
+                playTrack(lastPlayedIndex);
+            } else {
+                showToast("Henüz oynatılan son parça yok.");
+            }
+        });
+
+        // Check marquee width on resize
+        window.addEventListener('resize', checkTitleMarquee);
+    </script>
+</body>
+</html>
